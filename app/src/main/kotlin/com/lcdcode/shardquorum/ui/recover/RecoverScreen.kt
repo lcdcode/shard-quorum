@@ -239,6 +239,7 @@ private fun RecoveredView(
 private fun RecoverError.messageRes(): Int = when (this) {
     RecoverError.UNRECOGNIZED_INPUT -> R.string.recover_error_unrecognized
     RecoverError.DIFFERENT_SPLIT -> R.string.recover_error_different_split
+    RecoverError.THRESHOLD_MISMATCH -> R.string.recover_error_threshold_mismatch
     RecoverError.DUPLICATE_SHARD -> R.string.recover_error_duplicate
     RecoverError.NOT_ENOUGH_SHARDS -> R.string.recover_error_not_enough
     RecoverError.RECOVERY_FAILED -> R.string.recover_error_failed

@@ -1,6 +1,7 @@
 package com.lcdcode.shardquorum.ui.create
 
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -50,11 +52,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lcdcode.shardquorum.R
+import com.lcdcode.shardquorum.export.DocumentWriteResult
+import com.lcdcode.shardquorum.export.DocumentWriter
 import com.lcdcode.shardquorum.export.RecoveryKit
+import com.lcdcode.shardquorum.export.SafDocumentTarget
 import com.lcdcode.shardquorum.qr.QrPng
 import com.lcdcode.shardquorum.qr.ZxingQrDecoder
 import com.lcdcode.shardquorum.ui.QrImage
@@ -63,6 +71,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val TAG = "CreateSecretScreen"
 
 @Composable
 fun CreateSecretScreen(onExit: () -> Unit, viewModel: CreateSecretViewModel = viewModel()) {
@@ -97,6 +107,9 @@ fun CreateSecretScreen(onExit: () -> Unit, viewModel: CreateSecretViewModel = vi
 
 @Composable
 private fun ParamsForm(viewModel: CreateSecretViewModel) {
+    // Visible by default: a typo in a secret about to exist only as shards is
+    // unrecoverable, so masking is opt-in for when someone is watching.
+    var secretVisible by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -137,6 +150,25 @@ private fun ParamsForm(viewModel: CreateSecretViewModel) {
             onValueChange = { viewModel.secretInput = it },
             label = { Text(stringResource(R.string.create_secret_label_text)) },
             placeholder = { Text(stringResource(R.string.create_secret_placeholder)) },
+            trailingIcon = {
+                val toggleLabel =
+                    if (secretVisible) R.string.create_secret_hide else R.string.create_secret_show
+                TextButton(onClick = { secretVisible = !secretVisible }) {
+                    Text(stringResource(toggleLabel))
+                }
+            },
+            visualTransformation = if (secretVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            // Password type is the most widely honored signal for keyboards not
+            // to learn, suggest, or cloud-sync what is typed, independent of
+            // whether the text is masked on screen.
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                autoCorrectEnabled = false,
+            ),
             supportingText = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -301,13 +333,30 @@ private fun ShardViewer(
     var pendingText by remember { mutableStateOf<String?>(null) }
     var pendingZip by remember { mutableStateOf<ByteArray?>(null) }
     var pendingShardIndex by remember { mutableStateOf(0) }
+    var saveFailure by rememberSaveable { mutableStateOf<SaveFailure?>(null) }
     // Writes go through SAF, whose provider may be network-backed (a cloud
-    // documents app), so every write runs on the IO dispatcher.
+    // documents app), so every write runs on the IO dispatcher. A failed write
+    // is cleaned up and reported rather than crashing and losing the shards.
     fun writeToUri(uri: Uri, bytes: ByteArray, shardIndex: Int) {
-        scope.launch(Dispatchers.IO) {
-            val stream = context.contentResolver.openOutputStream(uri) ?: return@launch
-            stream.use { it.write(bytes) }
-            onShardSaved(shardIndex)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                DocumentWriter.write(SafDocumentTarget(context.contentResolver, uri), bytes)
+            }
+            when (result) {
+                DocumentWriteResult.Written -> onShardSaved(shardIndex)
+                is DocumentWriteResult.Failed -> {
+                    Log.w(
+                        TAG,
+                        "Saving shard $shardIndex failed; leftover removed: ${result.leftoverRemoved}",
+                        result.cause,
+                    )
+                    saveFailure = if (result.leftoverRemoved) {
+                        SaveFailure.CLEANED_UP
+                    } else {
+                        SaveFailure.LEFTOVER_MAY_REMAIN
+                    }
+                }
+            }
         }
     }
     val savePngLauncher = rememberLauncherForActivityResult(
@@ -382,6 +431,10 @@ private fun ShardViewer(
     }
 
     BackHandler { showConfirm = true }
+
+    saveFailure?.let { failure ->
+        SaveFailedDialog(failure = failure, onDismiss = { saveFailure = null })
+    }
 
     if (showConfirm) {
         ConfirmAbandonDialog(
@@ -554,6 +607,32 @@ private fun SaveOptionsDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.shard_save_cancel))
+            }
+        },
+    )
+}
+
+/** Why a shard save failed, as far as the user needs to act on it. */
+private enum class SaveFailure { CLEANED_UP, LEFTOVER_MAY_REMAIN }
+
+@Composable
+private fun SaveFailedDialog(failure: SaveFailure, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shard_save_failed_title)) },
+        text = {
+            Text(
+                stringResource(
+                    when (failure) {
+                        SaveFailure.CLEANED_UP -> R.string.shard_save_failed_cleaned
+                        SaveFailure.LEFTOVER_MAY_REMAIN -> R.string.shard_save_failed_leftover
+                    },
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.shard_save_failed_ok))
             }
         },
     )

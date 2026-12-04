@@ -100,6 +100,7 @@
     <string name="recover_button">Recover secret</string>
     <string name="recover_error_unrecognized">Not a recognized shard or envelope.</string>
     <string name="recover_error_different_split">That shard belongs to a different secret (different split identifier). Remove it and use only shards from the same set.</string>
+    <string name="recover_error_threshold_mismatch">That shard needs a different number of shards to recover than the ones already added. It may belong to a different secret, or be damaged. Remove it and use only shards from the same set.</string>
     <string name="recover_error_duplicate">That shard was already added.</string>
     <string name="recover_error_not_enough">Add more shards to reach the quorum.</string>
     <string name="recover_error_failed">These shards do not combine into a valid secret key. They may be wrong, too few, or damaged.</string>
@@ -131,6 +132,8 @@
     <string name="create_name_warning">Shown on every shard - anyone who has or finds one can read it, so keep it vague.</string>
     <string name="create_secret_label_text">Your secret</string>
     <string name="create_secret_placeholder">e.g. your password manager passphrase</string>
+    <string name="create_secret_show">Show</string>
+    <string name="create_secret_hide">Hide</string>
     <string name="create_secret_supporting">Never stored or sent anywhere. All work happens on this device.</string>
     <string name="create_threshold_label">Quorum (K): %1$d</string>
     <string name="create_share_count_label">Shards (N): %1$d</string>
@@ -163,6 +166,10 @@
     <string name="shard_save_qr">Save QR image only (PNG)</string>
     <string name="shard_save_words">Save words only (text)</string>
     <string name="shard_save_cancel">Cancel</string>
+    <string name="shard_save_failed_title">Shard not saved</string>
+    <string name="shard_save_failed_cleaned">The file could not be written, and the incomplete file was removed. Try again, or choose a different location.</string>
+    <string name="shard_save_failed_leftover">The file could not be written. An empty or incomplete file may remain at the location you chose: delete it, because it cannot be used for recovery. Then try again, or choose a different location.</string>
+    <string name="shard_save_failed_ok">OK</string>
     <string name="png_label_shard">Shard %1$d of %2$d</string>
     <string name="png_label_envelope">Recovery envelope</string>
     <string name="shard_envelope_heading">Recovery envelope</string>

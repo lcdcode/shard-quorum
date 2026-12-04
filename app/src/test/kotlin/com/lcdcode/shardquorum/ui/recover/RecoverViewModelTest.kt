@@ -181,6 +181,29 @@ class RecoverViewModelTest {
     }
 
     @Test
+    fun rejectsShareDisagreeingOnThreshold() {
+        val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
+        // Same split identifier, but the header claims a 3-of-N quorum.
+        val altered = withMemberThreshold(shares[1], 3)
+        val vm = RecoverViewModel()
+        assertTrue(vm.addInput(Ur.toUr(shares[0])))
+        assertFalse(vm.addInput(Ur.toUr(altered)))
+        assertEquals(RecoverError.THRESHOLD_MISMATCH, vm.error)
+        assertEquals(1, vm.shares.size)
+        assertEquals(2, vm.threshold)
+    }
+
+    @Test
+    fun bundleReportsThresholdMismatchWhenNothingElseAdded() {
+        val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
+        val altered = withMemberThreshold(shares[1], 3)
+        val vm = RecoverViewModel()
+        assertTrue(vm.addInput(Ur.toUr(shares[0])))
+        assertFalse(vm.addBundle(Ur.toUr(altered)))
+        assertEquals(RecoverError.THRESHOLD_MISMATCH, vm.error)
+    }
+
+    @Test
     fun ignoresDuplicateShard() {
         val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
         val vm = RecoverViewModel()
@@ -353,5 +376,16 @@ class RecoverViewModelTest {
         assertNull(vm.result)
         assertNull(vm.error)
         assertNull(vm.threshold)
+    }
+
+    /** Rewrites a serialized share's memberThreshold nibble (SSKR header byte 3). */
+    private fun withMemberThreshold(share: ByteArray, threshold: Int): ByteArray =
+        share.copyOf().also {
+            val high = it[MEMBER_THRESHOLD_BYTE].toInt() and 0xf0
+            it[MEMBER_THRESHOLD_BYTE] = (high or (threshold - 1)).toByte()
+        }
+
+    private companion object {
+        const val MEMBER_THRESHOLD_BYTE = 3
     }
 }
