@@ -57,7 +57,8 @@ self-contained offline recovery page (`ShardQuorum-recover.html`, built from
 `web/recover/`) can rebuild a secret with no Android dependency, and the spec is
 written to be re-implementable by a programmer or an LLM if no shipped tool runs.
 See [docs/RECOVERY-BUNDLE.md](docs/RECOVERY-BUNDLE.md). Storing the bundle ROOT
-with your shards is a recommended manual step.
+with your shards is a recommended manual step: each release's notes list its
+ROOT, and the matching recovery bundle is attached to that release.
 
 ## References
 
