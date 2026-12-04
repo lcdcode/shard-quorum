@@ -51,8 +51,9 @@ During sharing, another app may save it and be backed up somewhere, defeating th
 
 ## Module layout
 
-- `:sskr` — pure-JVM Kotlin crypto core (no Android dependency), JUnit-tested.
-- `:app` — Android application, depends on `:sskr`.
+- `:sskr` - pure-JVM Kotlin crypto core (no Android dependency), JUnit-tested.
+- `:qrcodegen` - Project Nayuki's QR Code generator (Java, MIT), vendored unmodified.
+- `:app` - Android application, depends on `:sskr` and `:qrcodegen`.
 
 ## Recovery and longevity
 
@@ -73,6 +74,8 @@ with your shards is a recommended manual step.
 
 ## License
 
-GPL-3.0-only — see [LICENSE](LICENSE).
+GPL-3.0-only - see [LICENSE](LICENSE).
 
-ShardQuorum is a clean-room implementation of the public Blockchain Commons SSKR (BCR-2020-011) and Bytewords (BCR-2020-012) specifications. The bytewords wordlist, vendored specs under `docs/reference/`, and reference test vectors are derived from Blockchain Commons material under the BSD-2-Clause Plus Patent License (compatible with GPLv3); see [NOTICE](NOTICE) for full attribution.
+ShardQuorum is a clean-room implementation of the public Blockchain Commons SSKR (BCR-2020-011) and Bytewords (BCR-2020-012) specifications. The bytewords wordlist, vendored specs under `docs/reference/`, and reference test vectors are derived from Blockchain Commons material under the BSD-2-Clause Plus Patent License (compatible with GPLv3).
+
+Bundled third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which is also shown in the app under About > Open-source licenses. The build fails if a runtime dependency is missing from it.

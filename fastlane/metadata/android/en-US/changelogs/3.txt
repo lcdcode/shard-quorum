@@ -1,0 +1,3 @@
+* New About page with version, update and contact links
+* Open-source licenses page listing every bundled component
+* "How it works" now ends with a Technical info section

@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.lcdcode.shardquorum.R
 
 @Composable
-fun AboutScreen(onExit: () -> Unit) {
+fun HowItWorksScreen(onExit: () -> Unit) {
     BackHandler(onBack = onExit)
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -31,28 +31,32 @@ fun AboutScreen(onExit: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.about_title),
+                text = stringResource(R.string.how_title),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            Paragraph(R.string.about_intro)
+            Paragraph(R.string.how_intro)
 
-            Section(R.string.about_sss_heading, R.string.about_sss_body)
-            Section(R.string.about_sskr_heading, R.string.about_sskr_body)
-            Section(R.string.about_envelope_heading, R.string.about_envelope_body)
-
-            HorizontalDivider()
-
-            Heading(R.string.about_use_heading)
-            Paragraph(R.string.about_use_create)
-            Paragraph(R.string.about_use_distribute)
-            Paragraph(R.string.about_use_verify)
-            Paragraph(R.string.about_use_recover)
+            Section(R.string.how_sss_heading, R.string.how_sss_body)
+            Section(R.string.how_sskr_heading, R.string.how_sskr_body)
+            Section(R.string.how_envelope_heading, R.string.how_envelope_body)
 
             HorizontalDivider()
 
-            Section(R.string.about_safety_heading, R.string.about_safety_body)
-            Section(R.string.about_interop_heading, R.string.about_interop_body)
-            Section(R.string.about_quantum_heading, R.string.about_quantum_body)
+            Heading(R.string.how_use_heading)
+            Paragraph(R.string.how_use_create)
+            Paragraph(R.string.how_use_distribute)
+            Paragraph(R.string.how_use_verify)
+            Paragraph(R.string.how_use_recover)
+
+            HorizontalDivider()
+
+            Section(R.string.how_safety_heading, R.string.how_safety_body)
+            Section(R.string.how_interop_heading, R.string.how_interop_body)
+            Section(R.string.how_quantum_heading, R.string.how_quantum_body)
+
+            HorizontalDivider()
+
+            Section(R.string.how_tech_heading, R.string.how_tech_body)
 
             OutlinedButton(
                 onClick = onExit,
@@ -60,7 +64,7 @@ fun AboutScreen(onExit: () -> Unit) {
                     .fillMaxWidth()
                     .padding(top = 12.dp),
             ) {
-                Text(stringResource(R.string.about_back))
+                Text(stringResource(R.string.how_back))
             }
         }
     }

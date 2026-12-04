@@ -29,7 +29,12 @@ import androidx.compose.ui.unit.dp
 import com.lcdcode.shardquorum.R
 
 @Composable
-fun HomeScreen(onCreate: () -> Unit, onRecover: () -> Unit, onAbout: () -> Unit) {
+fun HomeScreen(
+    onCreate: () -> Unit,
+    onRecover: () -> Unit,
+    onHowItWorks: () -> Unit,
+    onAbout: () -> Unit,
+) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -62,11 +67,14 @@ fun HomeScreen(onCreate: () -> Unit, onRecover: () -> Unit, onAbout: () -> Unit)
             OutlinedButton(onClick = onRecover, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_recover))
             }
-            TextButton(onClick = onAbout, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onHowItWorks, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(R.string.home_about),
+                    text = stringResource(R.string.home_how_it_works),
                     fontWeight = FontWeight.Bold,
                 )
+            }
+            TextButton(onClick = onAbout, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_about))
             }
         }
     }

@@ -743,4 +743,5 @@ current vectors matches the current format.
 
 ShardQuorum is a clean-room implementation of the public BCR specifications.
 License: GPL-3.0-only; Blockchain Commons material is under the
-BSD-2-Clause-Plus-Patent license. See `NOTICE` and `docs/reference/PROVENANCE.md`.
+BSD-2-Clause-Plus-Patent license. See `THIRD_PARTY_NOTICES.md` and
+`docs/reference/PROVENANCE.md`.

@@ -1,5 +1,9 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.artifacts.component.ComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
@@ -8,8 +12,12 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.register
+import org.gradle.kotlin.dsl.withType
 import org.w3c.dom.Element
 import java.io.File
 import java.util.Properties
@@ -21,6 +29,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Repo-root notices file and the asset name it is packaged under (read by the licenses page).
+val THIRD_PARTY_NOTICES_FILE = "THIRD_PARTY_NOTICES.md"
+val THIRD_PARTY_NOTICES_ASSET = "third_party_notices.md"
+
 android {
     namespace = "com.lcdcode.shardquorum"
     compileSdk = 34
@@ -29,10 +41,11 @@ android {
         applicationId = "com.lcdcode.shardquorum"
         minSdk = 29
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.1"
         resourceConfigurations.add("en")
         base.archivesName = "shardquorum-$versionName"
+        buildConfigField("String", "THIRD_PARTY_NOTICES_ASSET", "\"$THIRD_PARTY_NOTICES_ASSET\"")
     }
 
     val releaseStoreFile = findProperty("SHARDQUORUM_STORE_FILE") as String?
@@ -127,6 +140,13 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+// ThirdPartyNoticesTest reads the repo-root notices file; rerun it when that file changes.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file(THIRD_PARTY_NOTICES_FILE))
+        .withPathSensitivity(PathSensitivity.NONE)
+        .withPropertyName("thirdPartyNotices")
 }
 
 // Privacy guard: fail the build if the merged manifest declares ANY permission
@@ -231,6 +251,86 @@ abstract class VerifyNoNetworkTask : DefaultTask() {
     }
 }
 
+// Copies the repo-root THIRD_PARTY_NOTICES.md into the APK assets, so the in-app licenses
+// page always shows exactly the file that is reviewed in the repository.
+abstract class ThirdPartyNoticesAssetTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val notices: RegularFileProperty
+
+    @get:Input
+    abstract val assetName: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        notices.get().asFile.copyTo(
+            outputDirectory.get().file(assetName.get()).asFile,
+            overwrite = true,
+        )
+    }
+}
+
+// Compliance ratchet: every Maven group on the runtime classpath must be listed on a
+// "Maven groups:" line in THIRD_PARTY_NOTICES.md. A pattern ending in ".*" also covers
+// subgroups (`androidx.*` covers androidx.core). Project modules (:sskr, :qrcodegen) are
+// not Maven components; their third-party content is attributed by hand in the file.
+abstract class VerifyThirdPartyNoticesTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val notices: RegularFileProperty
+
+    @get:Input
+    abstract val rootComponent: Property<ResolvedComponentResult>
+
+    @TaskAction
+    fun verify() {
+        val patterns = notices.get().asFile.readLines()
+            .filter { it.contains(GROUPS_MARKER) }
+            .flatMap { line ->
+                BACKTICKED.findAll(line.substringAfter(GROUPS_MARKER)).map { it.groupValues[1] }
+            }
+        val uncovered = runtimeGroups().filterNot { group -> patterns.any { covers(it, group) } }
+        if (uncovered.isNotEmpty()) {
+            throw GradleException(
+                "THIRD_PARTY_NOTICES.md does not cover runtime dependency group(s): " +
+                    "${uncovered.sorted()}. Add each library's license and notices, plus a " +
+                    "\"$GROUPS_MARKER\" entry, before shipping.",
+            )
+        }
+    }
+
+    private fun runtimeGroups(): Set<String> {
+        val groups = mutableSetOf<String>()
+        val seen = mutableSetOf<ComponentIdentifier>()
+        val pending = ArrayDeque(listOf(rootComponent.get()))
+        while (pending.isNotEmpty()) {
+            val component = pending.removeFirst()
+            if (!seen.add(component.id)) continue
+            (component.id as? ModuleComponentIdentifier)?.let { groups += it.group }
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>()
+                .forEach { pending.addLast(it.selected) }
+        }
+        return groups
+    }
+
+    private fun covers(pattern: String, group: String): Boolean =
+        if (pattern.endsWith(WILDCARD_SUFFIX)) {
+            val prefix = pattern.removeSuffix(WILDCARD_SUFFIX)
+            group == prefix || group.startsWith("$prefix.")
+        } else {
+            group == pattern
+        }
+
+    private companion object {
+        const val GROUPS_MARKER = "Maven groups:"
+        const val WILDCARD_SUFFIX = ".*"
+        val BACKTICKED = Regex("`([^`]+)`")
+    }
+}
+
 // Single staging task; every variant's merged assets consume its output.
 val stageRecoveryKitAssets = tasks.register<StageRecoveryKitAssetsTask>("stageRecoveryKitAssets") {
     recoverHtml.set(rootProject.layout.projectDirectory.file("ShardQuorum-recover.html"))
@@ -256,14 +356,33 @@ androidComponents {
             allowedPermissions.set(this@Build_gradle.allowedPermissions)
             ownNamespace.set(android.namespace)
         }
+
+        val noticesFile = rootProject.layout.projectDirectory.file(THIRD_PARTY_NOTICES_FILE)
+        val verifyNoticesTask =
+            tasks.register<VerifyThirdPartyNoticesTask>("verifyThirdPartyNotices$capitalized") {
+                notices.set(noticesFile)
+                rootComponent.set(
+                    variant.runtimeConfiguration.incoming.resolutionResult.rootComponent,
+                )
+            }
+        val noticesAssetTask =
+            tasks.register<ThirdPartyNoticesAssetTask>("thirdPartyNoticesAsset$capitalized") {
+                notices.set(noticesFile)
+                assetName.set(THIRD_PARTY_NOTICES_ASSET)
+            }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            noticesAssetTask,
+            ThirdPartyNoticesAssetTask::outputDirectory,
+        )
+
         afterEvaluate {
             // Gate every packaging path, not just assemble: bundle (AAB, the
             // typical store artifact) and the aggregate check task must not be
-            // able to ship without the guard running.
+            // able to ship without the guards running.
             listOf("assemble$capitalized", "bundle$capitalized").forEach { taskName ->
-                tasks.findByName(taskName)?.dependsOn(verifyTask)
+                tasks.findByName(taskName)?.dependsOn(verifyTask, verifyNoticesTask)
             }
-            tasks.named("check").configure { dependsOn(verifyTask) }
+            tasks.named("check").configure { dependsOn(verifyTask, verifyNoticesTask) }
         }
     }
 }
