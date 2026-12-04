@@ -123,5 +123,60 @@ check('wordlist length 256', SQ.wordList().length === 256);
   }
 })();
 
+// 8. Threshold validation parity with the Kotlin Sskr.combine: the quorum K
+//    must be >= 2 and every share must declare the same K.
+(function () {
+  const MEMBER_THRESHOLD_BYTE = 3;
+  const vec = vectors.vectors.find(function (v) { return v.threshold >= 2 && v.shares.length > v.threshold; });
+  if (!vec) {
+    check('threshold fixture available (need a vector with surplus shares)', false);
+    return;
+  }
+  const quorum = vec.shares.slice(0, vec.threshold).map(function (s) { return SQ.fromHex(s.serializedHex); });
+
+  function withThreshold(bytes, k) {
+    const copy = bytes.slice();
+    copy[MEMBER_THRESHOLD_BYTE] = (copy[MEMBER_THRESHOLD_BYTE] & 0xf0) | (k - 1);
+    return copy;
+  }
+  function combineError(shares) {
+    try { SQ.combineShares(shares); return null; } catch (e) { return e.message; }
+  }
+
+  let msg = combineError(quorum.map(function (b) { return withThreshold(b, 1); }));
+  check('combineShares rejects a 1-of-N threshold', msg !== null && msg.indexOf('>= 2') !== -1, msg);
+
+  const mixed = quorum.slice();
+  mixed[mixed.length - 1] = withThreshold(mixed[mixed.length - 1], vec.threshold + 1);
+  msg = combineError(mixed);
+  check('combineShares rejects shares disagreeing on threshold',
+    msg !== null && msg.indexOf('disagree') !== -1, msg);
+
+  msg = null;
+  try { SQ.shamirCombine(1, { 1: quorum[0].slice(5) }); } catch (e) { msg = e.message; }
+  check('shamirCombine rejects threshold 1', msg !== null && msg.indexOf('>= 2') !== -1, msg);
+
+  // validateInputs explains the mismatch in user terms. The core has no
+  // encoder, so re-encode a tampered share as standard ByteWords here: the
+  // CBOR payload ends with the serialized share, followed by a CRC-32.
+  function retaggedWords(share, k) {
+    const cbor = SQ.decodeBytewords(share.standardBytewords, 'standard');
+    const shareLength = share.serializedHex.length / 2;
+    const offset = cbor.length - shareLength + MEMBER_THRESHOLD_BYTE;
+    cbor[offset] = (cbor[offset] & 0xf0) | (k - 1);
+    const crc = SQ.crc32(cbor);
+    const raw = Array.from(cbor).concat([crc >>> 24, (crc >>> 16) & 0xff, (crc >>> 8) & 0xff, crc & 0xff]);
+    const words = SQ.wordList();
+    return raw.map(function (b) { return words[b]; }).join(' ');
+  }
+  const inputs = vec.shares.slice(0, vec.threshold).map(function (s) { return s.standardBytewords; });
+  inputs[0] = retaggedWords(vec.shares[0], vec.threshold + 1);
+  check('re-encoded share still parses',
+    SQ.parseInput(inputs[0]).header.memberThreshold === vec.threshold + 1);
+  const v = SQ.validateInputs(inputs);
+  check('validateInputs flags a threshold mismatch',
+    v.errors.some(function (m) { return m.indexOf('quorum threshold') !== -1; }), v.errors.join(' | '));
+})();
+
 console.log('\n' + passed + ' checks passed, ' + failed + ' failed.');
 process.exit(failed ? 1 : 0);
