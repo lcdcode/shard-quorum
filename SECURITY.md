@@ -7,7 +7,7 @@ Versions of the application that are currently eligible for security patches:
 | Version       | Supported          |
 | ------------- | ------------------ |
 | 1.0.x         | :white_check_mark: |
-| < 1.0         | :x:                |
+| < 1.0.1       | :x:                |
 
 ## Reporting a Vulnerability
 
