@@ -754,6 +754,7 @@ private fun VerifyStep(
             ShardInputPanel(
                 onText = { viewModel.addVerifyText(it) },
                 onImageBytes = { viewModel.addVerifyImage(it, decoder) },
+                onFileRejected = viewModel::rejectVerifyFile,
                 busy = viewModel.isDecoding,
             )
             viewModel.verifyError?.let {
@@ -807,6 +808,7 @@ private fun VerifyInputError.messageRes(): Int = when (this) {
     VerifyInputError.UNRECOGNIZED -> R.string.recover_error_unrecognized
     VerifyInputError.DIFFERENT_SPLIT -> R.string.verify_error_different_split
     VerifyInputError.IMAGE_DECODE_FAILED -> R.string.recover_error_image_decode
+    VerifyInputError.RECOVERY_KIT_ZIP -> R.string.recover_error_recovery_kit_zip
 }
 
 @Composable

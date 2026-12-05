@@ -4,6 +4,7 @@ import com.lcdcode.shardquorum.MainDispatcherRule
 import com.lcdcode.shardquorum.qr.QrDecodeException
 import com.lcdcode.shardquorum.qr.QrDecoder
 import com.lcdcode.shardquorum.qr.UnavailableQrDecoder
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import com.lcdcode.shardquorum.ui.components.spellcheckBytewords
 import com.lcdcode.shardquorum.ui.create.CreateSecretViewModel
 import com.lcdcode.shardquorum.ui.create.ShardPage
@@ -201,6 +202,16 @@ class RecoverViewModelTest {
         assertTrue(vm.addInput(Ur.toUr(shares[0])))
         assertFalse(vm.addBundle(Ur.toUr(altered)))
         assertEquals(RecoverError.THRESHOLD_MISMATCH, vm.error)
+    }
+
+    @Test
+    fun recoveryKitZipShowsKitHintAndNextInputClearsIt() {
+        val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
+        val vm = RecoverViewModel()
+        vm.rejectFile(FileRejection.RECOVERY_KIT_ZIP)
+        assertEquals(RecoverError.RECOVERY_KIT_ZIP, vm.error)
+        assertTrue(vm.addBundle(Ur.toUr(shares[0])))
+        assertNull(vm.error)
     }
 
     @Test

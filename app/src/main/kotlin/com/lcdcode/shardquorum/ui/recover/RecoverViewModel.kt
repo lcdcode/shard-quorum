@@ -12,6 +12,7 @@ import com.lcdcode.shardquorum.sskr.KekEnvelope
 import com.lcdcode.shardquorum.sskr.ShareImport
 import com.lcdcode.shardquorum.sskr.ShareReader
 import com.lcdcode.shardquorum.sskr.Sskr
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ enum class RecoverError {
     RECOVERY_FAILED,
     ENVELOPE_INVALID,
     IMAGE_DECODE_FAILED,
+    RECOVERY_KIT_ZIP,
 }
 
 /**
@@ -195,6 +197,13 @@ class RecoverViewModel(
                     FileOutcome.ADDED
                 }
             }
+        }
+    }
+
+    /** Reports a picked file the input panel refused before parsing. */
+    fun rejectFile(reason: FileRejection) {
+        error = when (reason) {
+            FileRejection.RECOVERY_KIT_ZIP -> RecoverError.RECOVERY_KIT_ZIP
         }
     }
 

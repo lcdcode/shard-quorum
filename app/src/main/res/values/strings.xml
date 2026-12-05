@@ -105,6 +105,7 @@
     <string name="recover_error_not_enough">Add more shards to reach the quorum.</string>
     <string name="recover_error_failed">These shards do not combine into a valid secret key. They may be wrong, too few, or damaged.</string>
     <string name="recover_error_envelope">The shards combined, but the recovery envelope is wrong, missing, or damaged.</string>
+    <string name="recover_error_recovery_kit_zip">This may be a recovery kit - unzip it first and then import the shard PNG or TXT file inside.</string>
     <string name="recover_error_image_decode">Could not find a QR code in that image. Try a clearer photo or type the words instead.</string>
 
     <string name="verify_title">Verify your shards</string>

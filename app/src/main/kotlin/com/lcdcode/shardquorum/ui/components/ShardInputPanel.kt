@@ -42,8 +42,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lcdcode.shardquorum.R
 import com.lcdcode.shardquorum.qr.QrFrameAnalyzer
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -57,21 +55,6 @@ private enum class InputMethod { WORDS, SCAN, FILE }
 private const val MAX_TEXT_BYTES = 1 shl 20 // 1 MiB
 private const val MAX_IMAGE_BYTES = 16 shl 20 // 16 MiB
 
-/** Reads at most [cap] bytes; returns null if the stream exceeds it. */
-private fun readCapped(input: InputStream, cap: Int): ByteArray? {
-    val buffer = ByteArrayOutputStream()
-    val chunk = ByteArray(8192)
-    var total = 0
-    while (true) {
-        val read = input.read(chunk)
-        if (read < 0) break
-        total += read
-        if (total > cap) return null
-        buffer.write(chunk, 0, read)
-    }
-    return buffer.toByteArray()
-}
-
 /**
  * Shared shard-input UI used by both the recover flow and the create-flow
  * verify step. It is ViewModel-agnostic: every method funnels to two callbacks.
@@ -80,6 +63,8 @@ private fun readCapped(input: InputStream, cap: Int): ByteArray? {
  *   file. Returns true if accepted (the word field clears on success).
  * @param onImageBytes raw bytes of a picked image file; the host decodes it
  *   (it owns the [com.lcdcode.shardquorum.qr.QrDecoder]).
+ * @param onFileRejected a picked file was refused before parsing (e.g. a
+ *   recovery-kit ZIP); the host reports it like any other input error.
  * @param busy true while the host is still decoding a previously delivered
  *   image; the file picker is disabled and a spinner shown until it clears.
  */
@@ -87,6 +72,7 @@ private fun readCapped(input: InputStream, cap: Int): ByteArray? {
 fun ShardInputPanel(
     onText: (String) -> Boolean,
     onImageBytes: (ByteArray) -> Unit,
+    onFileRejected: (FileRejection) -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
 ) {
@@ -96,7 +82,7 @@ fun ShardInputPanel(
         when (method) {
             InputMethod.WORDS -> WordEntryPanel(onText)
             InputMethod.SCAN -> CameraScannerPanel(onText)
-            InputMethod.FILE -> FileImportPanel(onText, onImageBytes, busy)
+            InputMethod.FILE -> FileImportPanel(onText, onImageBytes, onFileRejected, busy)
         }
     }
 }
@@ -271,6 +257,7 @@ private fun CameraPreview(onDecoded: (String) -> Unit) {
 private fun FileImportPanel(
     onText: (String) -> Boolean,
     onImageBytes: (ByteArray) -> Unit,
+    onFileRejected: (FileRejection) -> Unit,
     busy: Boolean,
 ) {
     val context = LocalContext.current
@@ -291,12 +278,18 @@ private fun FileImportPanel(
                     val isImage =
                         context.contentResolver.getType(uri)?.startsWith("image/") == true
                     val cap = if (isImage) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
-                    // Over-cap picks read as null and are ignored rather than processed.
-                    val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { readCapped(it, cap) }
+                    val picked = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { readPicked(it, cap) }
                     }
-                    if (bytes != null) {
-                        if (isImage) onImageBytes(bytes) else onText(bytes.toString(Charsets.UTF_8))
+                    when (picked) {
+                        is PickedFile.Content -> if (isImage) {
+                            onImageBytes(picked.bytes)
+                        } else {
+                            onText(picked.bytes.toString(Charsets.UTF_8))
+                        }
+                        PickedFile.Zip -> onFileRejected(FileRejection.RECOVERY_KIT_ZIP)
+                        // Over-cap and unreadable picks are ignored rather than processed.
+                        PickedFile.TooLarge, null -> Unit
                     }
                 } finally {
                     reading = false

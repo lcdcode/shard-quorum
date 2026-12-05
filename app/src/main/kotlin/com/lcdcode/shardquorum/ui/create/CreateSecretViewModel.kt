@@ -14,6 +14,7 @@ import com.lcdcode.shardquorum.sskr.ShareReader
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.SskrShare
 import com.lcdcode.shardquorum.sskr.Ur
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,12 @@ enum class CreatePhase { FORM, RECORD, VERIFY }
 /** Outcome of the verify-before-distribute check. */
 enum class VerifyState { COLLECTING, VERIFIED, MISMATCH }
 
-enum class VerifyInputError { UNRECOGNIZED, DIFFERENT_SPLIT, IMAGE_DECODE_FAILED }
+enum class VerifyInputError {
+    UNRECOGNIZED,
+    DIFFERENT_SPLIT,
+    IMAGE_DECODE_FAILED,
+    RECOVERY_KIT_ZIP,
+}
 
 /** Everything one shard page renders. All strings, ready for QR/text display. */
 data class ShardPage(
@@ -267,6 +273,13 @@ class CreateSecretViewModel(
             } finally {
                 isDecoding = false
             }
+        }
+    }
+
+    /** Reports a picked file the input panel refused before parsing. */
+    fun rejectVerifyFile(reason: FileRejection) {
+        verifyError = when (reason) {
+            FileRejection.RECOVERY_KIT_ZIP -> VerifyInputError.RECOVERY_KIT_ZIP
         }
     }
 

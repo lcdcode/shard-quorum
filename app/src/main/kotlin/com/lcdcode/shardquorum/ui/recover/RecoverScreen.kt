@@ -131,6 +131,7 @@ private fun CollectionScreen(viewModel: RecoverViewModel) {
         ShardInputPanel(
             onText = { viewModel.addBundle(it) },
             onImageBytes = { viewModel.addFromImage(it, decoder) },
+            onFileRejected = viewModel::rejectFile,
             busy = viewModel.isDecoding,
         )
 
@@ -245,4 +246,5 @@ private fun RecoverError.messageRes(): Int = when (this) {
     RecoverError.RECOVERY_FAILED -> R.string.recover_error_failed
     RecoverError.ENVELOPE_INVALID -> R.string.recover_error_envelope
     RecoverError.IMAGE_DECODE_FAILED -> R.string.recover_error_image_decode
+    RecoverError.RECOVERY_KIT_ZIP -> R.string.recover_error_recovery_kit_zip
 }

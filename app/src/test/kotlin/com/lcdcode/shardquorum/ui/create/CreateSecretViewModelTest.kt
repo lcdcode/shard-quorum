@@ -6,6 +6,7 @@ import com.lcdcode.shardquorum.qr.UnavailableQrDecoder
 import com.lcdcode.shardquorum.sskr.KekEnvelope
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.Ur
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -237,6 +238,19 @@ class CreateSecretViewModelTest {
         val foreign = Sskr.generate(3, 5, ByteArray(16) { 9 }, java.security.SecureRandom())
         assertFalse(vm.addVerifyText(Ur.toUr(foreign.first())))
         assertEquals(VerifyInputError.DIFFERENT_SPLIT, vm.verifyError)
+        assertEquals(0, vm.verifyShares.size)
+    }
+
+    @Test
+    fun verifyRecoveryKitZipShowsKitHint() {
+        val vm = viewModel {
+            name = "Seed"
+            secretInput = "abc"
+        }
+        vm.generate()
+        vm.startVerify()
+        vm.rejectVerifyFile(FileRejection.RECOVERY_KIT_ZIP)
+        assertEquals(VerifyInputError.RECOVERY_KIT_ZIP, vm.verifyError)
         assertEquals(0, vm.verifyShares.size)
     }
 
