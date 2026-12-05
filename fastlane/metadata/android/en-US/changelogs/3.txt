@@ -1,3 +1,7 @@
 * New About page with version, update and contact links
 * Open-source licenses page listing every bundled component
 * "How it works" now ends with a Technical info section
+* Failed shard saves are now reported and cleaned up
+* Stricter checks on secret entry and incoming shards
+* Hint when a recovery-kit ZIP is picked for import (unzip it first)
+* Secret names can now be up to 32 characters
