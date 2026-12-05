@@ -325,7 +325,7 @@ class CreateSecretViewModel(
         const val DEFAULT_SHARE_COUNT = 5
 
         /** Cap on the secret name: it is printed on every shard, and bounds PNG width. */
-        const val MAX_NAME_LENGTH = 24
+        const val MAX_NAME_LENGTH = 32
 
         /** Maximum secret length in UTF-8 bytes. Keeps the envelope QR scannable. */
         const val MAX_SECRET_LENGTH = 500
