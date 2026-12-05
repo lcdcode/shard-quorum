@@ -602,7 +602,8 @@ bytes.
 - All shares must share one `identifier` (see Section 8.1 for why and how to
   surface mismatches). Reject mixes.
 - All shares must be single-group (`groupCount = 1`). Reject multi-group.
-- The quorum K is the shares' common `memberThreshold`.
+- The quorum K is the shares' common `memberThreshold`. Reject shares that
+  disagree on it, and reject K < 2 (a 1-of-N split is never produced).
 - Deduplicate by `memberIndex`. You need at least K distinct member indices.
 
 ### 13.3 Combine and finish
@@ -743,4 +744,5 @@ current vectors matches the current format.
 
 ShardQuorum is a clean-room implementation of the public BCR specifications.
 License: GPL-3.0-only; Blockchain Commons material is under the
-BSD-2-Clause-Plus-Patent license. See `NOTICE` and `docs/reference/PROVENANCE.md`.
+BSD-2-Clause-Plus-Patent license. See `THIRD_PARTY_NOTICES.md` and
+`docs/reference/PROVENANCE.md`.

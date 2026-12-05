@@ -49,14 +49,29 @@ node web/recover/verify-built.js   # verify the built artifact
 node tools/build-bundle.js         # assemble bundle + compute ROOT
 ```
 
-At release time:
+At release time, publishing the bundle and ROOT is automated by
+`.github/workflows/release-bundle.yml` (logic in `tools/release-bundle.sh`):
 
-1. Build and verify as above.
-2. Publish `build/recovery-bundle/` as a release asset.
-3. Record the ROOT (from `build/recovery-bundle-ROOT.txt`) in the release notes.
-4. Archive each released bundle, keyed by its ROOT. A ROOT stored with someone's
-   shards pins them to that exact bundle version, so that version must remain
-   retrievable.
+1. Commit everything, including a freshly built `ShardQuorum-recover.html`
+   (the APK embeds the committed copy in every recovery kit).
+2. Push the version tag, e.g. `git push origin v1.2.0`.
+3. Wait for the "Release recovery bundle" workflow to finish. It rebuilds and
+   verifies the tool, fails if the committed HTML is stale, builds the bundle,
+   and creates a **draft** release carrying
+   `ShardQuorum-recovery-bundle-<tag>.zip`, the ROOT file, and a ROOT section in
+   the notes.
+4. On GitHub, open that draft (do not create a new release), attach the APK, add
+   your notes above the ROOT section, and publish.
+
+Immutable releases are enabled for the repository, so a published release's
+tag and assets can no longer change. That makes each release the permanent
+archive of its bundle: a ROOT stored with someone's shards pins them to that
+exact bundle version, so never delete a published release. If a release is
+ever published without the ROOT section, it cannot be fixed; cut a new tag.
+
+To preview locally without touching GitHub:
+`DRY_RUN=1 tools/release-bundle.sh v1.2.0`. Tests for the release logic:
+`tools/test-release-bundle.sh`.
 
 The ROOT is reproducible from the repository; the optional APK is the only
 non-deterministic input and is excluded unless passed to `build-bundle.js`.

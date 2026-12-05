@@ -1,0 +1,1 @@
+Offline Shamir secret sharing: split a secret into shards, rebuild from a quorum

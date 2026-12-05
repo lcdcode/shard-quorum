@@ -1,6 +1,6 @@
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Logo comprised of a QR code split into colorful shards" width="300" height="300">
 
-**Icon designed by Kenneth J Wagnon.**
+**Icon designed by Kenneth Wagnon.**
 
 # ShardQuorum
 
@@ -8,13 +8,13 @@ ShardQuorum is an offline Android app that encrypts a high-value secret and spli
 
 While the app is the easiest way to recombine shards and decrypt the secret, every shard kit contains one shard plus everything needed to recover the secret once the minimum number of shards are brought back together; no app required!
 
-Use cases: disaster-proof backup of a password-manager master passphrase, wallet seeds, LUKS keys, or another app's backup PIN; estate planning (e.g. 2-of-3 among family and a lawyer). Distribute shares physically (home, fireproof box, family, bank box); 3 out of 5 of which, for example, reunite the secret.
+Use cases: disaster-proof backup of a password-manager master passphrase, wallet seeds, LUKS keys, or another app's backup PIN; estate planning (e.g. 2-of-3 among family and a lawyer). Distribute shares physically (home, fireproof box, family, bank box) or digitally (Signal, Syncthing, someone taking a photo the screen); 3 out of 5 of which, for example, reconstruct the secret.
 
 
 
 ## AI Declaration
 
-Written with assistance from Claude Code with Opus 4.8 and Fable 5, among others.
+Written with assistance from Claude Code and Hermes with Opus and Fable, among others.
 
 **All code is human reviewed and approved.**
 
@@ -47,12 +47,7 @@ For more information, see [AI-DECLARATION.md](docs/AI-DECLARATION.md)
 
 At split/reconstruct time the phone sees the whole secret. Shamir protects secret keys at rest and in distribution, not in use.
 
-During sharing, another app may save it and be backed up somewhere, defeating the distribited nature of this technique. Similarly, a printer used to print all of the shards might phone home, ot a network printer exposes the shares to other devices on the network. The best method is a COMBINATION of different methods, one for each shard.
-
-## Module layout
-
-- `:sskr` — pure-JVM Kotlin crypto core (no Android dependency), JUnit-tested.
-- `:app` — Android application, depends on `:sskr`.
+During sharing, another app or malware on your phone may capture multiple shards or they may be backed up somewhere in the clear. Similarly, a printer used to print all of the shards might phone home, or a network printer exposes the shares to other devices on the network. **The best method is a COMBINATION of _different_ methods, one for each shard.**
 
 ## Recovery and longevity
 
@@ -60,9 +55,10 @@ Shards stay recoverable beyond this app. A clean-room recovery specification
 ([docs/RECOVERY-SPEC.md](docs/RECOVERY-SPEC.md)), known-answer vectors, and a
 self-contained offline recovery page (`ShardQuorum-recover.html`, built from
 `web/recover/`) can rebuild a secret with no Android dependency, and the spec is
-written to be reimplementable by a programmer or an LLM if no shipped tool runs.
+written to be re-implementable by a programmer or an LLM if no shipped tool runs.
 See [docs/RECOVERY-BUNDLE.md](docs/RECOVERY-BUNDLE.md). Storing the bundle ROOT
-with your shards is a recommended manual step.
+with your shards is a recommended manual step: each release's notes list its
+ROOT, and the matching recovery bundle is attached to that release.
 
 ## References
 
@@ -73,6 +69,8 @@ with your shards is a recommended manual step.
 
 ## License
 
-GPL-3.0-only — see [LICENSE](LICENSE).
+GPL-3.0-only - see [LICENSE](LICENSE).
 
-ShardQuorum is a clean-room implementation of the public Blockchain Commons SSKR (BCR-2020-011) and Bytewords (BCR-2020-012) specifications. The bytewords wordlist, vendored specs under `docs/reference/`, and reference test vectors are derived from Blockchain Commons material under the BSD-2-Clause Plus Patent License (compatible with GPLv3); see [NOTICE](NOTICE) for full attribution.
+ShardQuorum uses a clean-room implementation of the public Blockchain Commons SSKR (BCR-2020-011) and Bytewords (BCR-2020-012) specifications. The bytewords wordlist, vendored specs under `docs/reference/`, and reference test vectors are derived from Blockchain Commons material under the BSD-2-Clause Plus Patent License (compatible with GPLv3).
+
+Bundled third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which is also shown in the app under About > Open-source licenses. The build fails if a runtime dependency is missing from it.

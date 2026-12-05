@@ -14,6 +14,7 @@ import com.lcdcode.shardquorum.sskr.ShareReader
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.SskrShare
 import com.lcdcode.shardquorum.sskr.Ur
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,12 @@ enum class CreatePhase { FORM, RECORD, VERIFY }
 /** Outcome of the verify-before-distribute check. */
 enum class VerifyState { COLLECTING, VERIFIED, MISMATCH }
 
-enum class VerifyInputError { UNRECOGNIZED, DIFFERENT_SPLIT, IMAGE_DECODE_FAILED }
+enum class VerifyInputError {
+    UNRECOGNIZED,
+    DIFFERENT_SPLIT,
+    IMAGE_DECODE_FAILED,
+    RECOVERY_KIT_ZIP,
+}
 
 /** Everything one shard page renders. All strings, ready for QR/text display. */
 data class ShardPage(
@@ -270,6 +276,13 @@ class CreateSecretViewModel(
         }
     }
 
+    /** Reports a picked file the input panel refused before parsing. */
+    fun rejectVerifyFile(reason: FileRejection) {
+        verifyError = when (reason) {
+            FileRejection.RECOVERY_KIT_ZIP -> VerifyInputError.RECOVERY_KIT_ZIP
+        }
+    }
+
     private fun attemptVerify() {
         val fingerprint = verifyFingerprint ?: return
         val shareBytes = verifyShares.map { it.bytes }
@@ -312,7 +325,7 @@ class CreateSecretViewModel(
         const val DEFAULT_SHARE_COUNT = 5
 
         /** Cap on the secret name: it is printed on every shard, and bounds PNG width. */
-        const val MAX_NAME_LENGTH = 24
+        const val MAX_NAME_LENGTH = 32
 
         /** Maximum secret length in UTF-8 bytes. Keeps the envelope QR scannable. */
         const val MAX_SECRET_LENGTH = 500

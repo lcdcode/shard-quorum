@@ -627,9 +627,12 @@ Either the printed words (e.g. tuna next keep ...) or its ur:sskr/... string."><
   const SECRET_INDEX = 255;
   const DIGEST_INDEX = 254;
   const DIGEST_LENGTH = 4;
+  // A 1-of-N split gives no protection; the generator never produces one.
+  const MIN_THRESHOLD = 2;
 
   // Shamir combine: threshold K and a map {memberIndex: Uint8Array value}.
   function shamirCombine(threshold, shareMap) {
+    if (threshold < MIN_THRESHOLD) throw new Error('threshold must be >= ' + MIN_THRESHOLD);
     const points = [];
     Object.keys(shareMap).forEach(function (k) { points.push([parseInt(k, 10), shareMap[k]]); });
     points.sort(function (a, b) { return a[0] - b[0]; });
@@ -662,6 +665,13 @@ Either the printed words (e.g. tuna next keep ...) or its ur:sskr/... string."><
       if (h.groupCount !== 1 || h.groupThreshold !== 1) throw new Error('multi-group SSKR not supported');
     });
     const threshold = headers[0].memberThreshold;
+    if (headers.some(function (h) { return h.memberThreshold !== threshold; })) {
+      throw new Error('shares disagree on the quorum threshold');
+    }
+    if (threshold < MIN_THRESHOLD) {
+      throw new Error(
+        'memberThreshold must be >= ' + MIN_THRESHOLD + ' (1-of-N provides no protection)');
+    }
     const shareMap = {};
     headers.forEach(function (h) { shareMap[h.memberIndex] = h.value; });
     if (Object.keys(shareMap).length < threshold) {
@@ -947,6 +957,14 @@ Either the printed words (e.g. tuna next keep ...) or its ur:sskr/... string."><
         'Some shards belong to a DIFFERENT secret (different split identifier). ' +
         'All shards must come from the same secret. Remove the mismatched shard(s) and try again.'
       );
+    } else {
+      const k = shares[0].header.memberThreshold;
+      if (shares.some(function (s) { return s.header.memberThreshold !== k; })) {
+        errors.push(
+          'Shards disagree on how many are needed (quorum threshold). They may come from ' +
+          'different secrets, or one is damaged. Remove the odd one out and try again.'
+        );
+      }
     }
     return { shares: shares, envelope: envelope, errors: errors };
   }

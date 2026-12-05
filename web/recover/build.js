@@ -15,6 +15,20 @@ const coreJs = fs.readFileSync(path.join(dir, 'core.js'), 'utf8');
 const uiJs = fs.readFileSync(path.join(dir, 'ui.js'), 'utf8');
 const vectorsText = fs.readFileSync(path.join(repoRoot, 'docs', 'recovery-vectors.json'), 'utf8').trim();
 
+// Each source is inlined inside a <script> element. The HTML tokenizer ends a
+// script at any '</script' and treats '<!--' / '<script' as escape-state
+// switches, so any of these in a source would silently corrupt the page.
+const SCRIPT_BREAKOUT = /<\/script|<!--|<script/i;
+const inlinedSources = { 'core.js': coreJs, 'ui.js': uiJs, 'recovery-vectors.json': vectorsText };
+Object.keys(inlinedSources).forEach(function (name) {
+  const text = inlinedSources[name];
+  const match = text.match(SCRIPT_BREAKOUT);
+  if (match) {
+    const line = text.slice(0, match.index).split('\n').length;
+    throw new Error(name + ':' + line + ' contains "' + match[0] + '", which breaks an inlined <script>');
+  }
+});
+
 // split/join (not replace) so '$' in the sources is never treated specially.
 let html = template
   .split('//__CORE_JS__').join(coreJs)

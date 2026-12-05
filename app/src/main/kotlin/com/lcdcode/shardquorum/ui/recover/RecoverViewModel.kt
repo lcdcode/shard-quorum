@@ -12,6 +12,7 @@ import com.lcdcode.shardquorum.sskr.KekEnvelope
 import com.lcdcode.shardquorum.sskr.ShareImport
 import com.lcdcode.shardquorum.sskr.ShareReader
 import com.lcdcode.shardquorum.sskr.Sskr
+import com.lcdcode.shardquorum.ui.components.FileRejection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,11 +21,13 @@ import kotlinx.coroutines.withContext
 enum class RecoverError {
     UNRECOGNIZED_INPUT,
     DIFFERENT_SPLIT,
+    THRESHOLD_MISMATCH,
     DUPLICATE_SHARD,
     NOT_ENOUGH_SHARDS,
     RECOVERY_FAILED,
     ENVELOPE_INVALID,
     IMAGE_DECODE_FAILED,
+    RECOVERY_KIT_ZIP,
 }
 
 /**
@@ -93,6 +96,10 @@ class RecoverViewModel(
                 error = RecoverError.DIFFERENT_SPLIT
                 false
             }
+            FileOutcome.THRESHOLD_MISMATCH -> {
+                error = RecoverError.THRESHOLD_MISMATCH
+                false
+            }
         }
     }
 
@@ -123,6 +130,7 @@ class RecoverViewModel(
                 FileOutcome.ADDED, FileOutcome.ENVELOPE_SET -> added++
                 FileOutcome.DUPLICATE -> {}
                 FileOutcome.DIFFERENT_SPLIT -> pendingError = RecoverError.DIFFERENT_SPLIT
+                FileOutcome.THRESHOLD_MISMATCH -> pendingError = RecoverError.THRESHOLD_MISMATCH
             }
         }
         if (recognized == 0) {
@@ -158,7 +166,13 @@ class RecoverViewModel(
         }
     }
 
-    private enum class FileOutcome { ADDED, ENVELOPE_SET, DUPLICATE, DIFFERENT_SPLIT }
+    private enum class FileOutcome {
+        ADDED,
+        ENVELOPE_SET,
+        DUPLICATE,
+        DIFFERENT_SPLIT,
+        THRESHOLD_MISMATCH,
+    }
 
     /** Files a parsed input into [shares]/[envelope] without touching [error]. */
     private fun file(parsed: ShareImport): FileOutcome = when (parsed) {
@@ -168,10 +182,14 @@ class RecoverViewModel(
         }
         is ShareImport.Share -> {
             val existing = shares
+            val first = existing.firstOrNull()?.metadata
             when {
-                existing.isNotEmpty() &&
-                    existing.first().metadata.identifier != parsed.metadata.identifier ->
+                first != null && first.identifier != parsed.metadata.identifier ->
                     FileOutcome.DIFFERENT_SPLIT
+                // Every accepted share agrees with the first, so [threshold] can
+                // safely read it from the first share.
+                first != null && first.memberThreshold != parsed.metadata.memberThreshold ->
+                    FileOutcome.THRESHOLD_MISMATCH
                 existing.any { it.metadata.memberIndex == parsed.metadata.memberIndex } ->
                     FileOutcome.DUPLICATE
                 else -> {
@@ -179,6 +197,13 @@ class RecoverViewModel(
                     FileOutcome.ADDED
                 }
             }
+        }
+    }
+
+    /** Reports a picked file the input panel refused before parsing. */
+    fun rejectFile(reason: FileRejection) {
+        error = when (reason) {
+            FileRejection.RECOVERY_KIT_ZIP -> RecoverError.RECOVERY_KIT_ZIP
         }
     }
 

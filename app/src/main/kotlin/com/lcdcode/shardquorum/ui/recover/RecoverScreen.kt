@@ -131,6 +131,7 @@ private fun CollectionScreen(viewModel: RecoverViewModel) {
         ShardInputPanel(
             onText = { viewModel.addBundle(it) },
             onImageBytes = { viewModel.addFromImage(it, decoder) },
+            onFileRejected = viewModel::rejectFile,
             busy = viewModel.isDecoding,
         )
 
@@ -239,9 +240,11 @@ private fun RecoveredView(
 private fun RecoverError.messageRes(): Int = when (this) {
     RecoverError.UNRECOGNIZED_INPUT -> R.string.recover_error_unrecognized
     RecoverError.DIFFERENT_SPLIT -> R.string.recover_error_different_split
+    RecoverError.THRESHOLD_MISMATCH -> R.string.recover_error_threshold_mismatch
     RecoverError.DUPLICATE_SHARD -> R.string.recover_error_duplicate
     RecoverError.NOT_ENOUGH_SHARDS -> R.string.recover_error_not_enough
     RecoverError.RECOVERY_FAILED -> R.string.recover_error_failed
     RecoverError.ENVELOPE_INVALID -> R.string.recover_error_envelope
     RecoverError.IMAGE_DECODE_FAILED -> R.string.recover_error_image_decode
+    RecoverError.RECOVERY_KIT_ZIP -> R.string.recover_error_recovery_kit_zip
 }

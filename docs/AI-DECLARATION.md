@@ -1,5 +1,5 @@
 ---
-version: "0.1.1"
+version: "1.0.x"
 level: pair
 processes:
   design: assist
@@ -19,5 +19,7 @@ This format is based on [AI-DECLARATION.md](https://ai-declaration.md/en/0.1.1).
 - Models used (in order of highest use):
   - anthropic/claude-opus-4.8
   - anthropic/claude-fable-5
+  - anthropic/claude-opus-5.5
+  - z-ai/glm-5.3-flash
   - openai/gpt-5.4-mini
   - deepseek/deepseek-v4-pro
