@@ -1,5 +1,7 @@
 ShardQuorum protects one high-value secret, such as a password-manager master passphrase, a wallet seed, a disk-encryption key, or another app's backup PIN. It encrypts the secret and splits the key into shards using Shamir's Secret Sharing. You choose how many shards to make (N) and how many are needed to recover (K). Any K shards rebuild the secret exactly; K-1 or fewer reveal nothing at all.
 
+A recovery kit designed to outlive the app can be included with every shard!
+
 <b>Features</b>
 <ul>
 <li>Choose from 3 to 16 shards and a quorum of at least 3 (for example 3 of 5)</li>
