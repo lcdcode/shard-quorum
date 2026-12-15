@@ -102,6 +102,19 @@ android {
             "/META-INF/{AL2.0,LGPL2.1}",
             "/META-INF/DEPENDENCIES",
         )
+        // Never strip native libs: Termux has no NDK (so it can't strip), and a build
+        // machine that can would produce different .so bytes, breaking F-Droid
+        // reproducible builds. The bundled AndroidX/CameraX libs ship pre-stripped.
+        jniLibs.keepDebugSymbols += "**/*.so"
+    }
+}
+
+// AGP's baseline profile output (assets/dexopt/baseline.prof[m]) is non-deterministic
+// (https://issuetracker.google.com/issues/231837768), which can break F-Droid
+// reproducible builds. Disable profile generation so the APK omits those files.
+tasks.configureEach {
+    if (name.contains("ArtProfile")) {
+        enabled = false
     }
 }
 
