@@ -35,7 +35,7 @@ val THIRD_PARTY_NOTICES_ASSET = "third_party_notices.md"
 
 android {
     namespace = "com.lcdcode.shardquorum"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.lcdcode.shardquorum"
@@ -107,8 +107,8 @@ android {
 
 configurations.all {
     resolutionStrategy {
-        // Termux's aapt2 (build-tools 34) can't parse android-35 resources,
-        // so pin AndroidX libs to their last compileSdk-34-compatible releases.
+        // Legacy pin from the compileSdk 34 era (old Termux aapt2 2.19 could not
+        // parse android-35 resources). Kept only until the dependency upgrade step.
         force("androidx.core:core:1.13.1")
         force("androidx.core:core-ktx:1.13.1")
     }

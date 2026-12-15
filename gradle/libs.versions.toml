@@ -1,6 +1,6 @@
 [versions]
-# Toolchain kept in lockstep with Mood Cairns: these exact versions are proven
-# to build on-device in Termux (AGP 8.7.2 + compileSdk 34 + Kotlin 2.0.21).
+# These exact versions are proven to build on-device in Termux
+# (AGP 8.7.2 + compileSdk 35 + Kotlin 2.0.21, Termux aapt2 2.20).
 kotlin = "2.0.21"
 agp = "8.7.2"
 junit = "4.13.2"
