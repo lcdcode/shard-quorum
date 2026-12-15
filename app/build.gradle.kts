@@ -43,9 +43,13 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "1.0.1"
-        resourceConfigurations.add("en")
         base.archivesName = "shardquorum-$versionName"
         buildConfigField("String", "THIRD_PARTY_NOTICES_ASSET", "\"$THIRD_PARTY_NOTICES_ASSET\"")
+    }
+
+    androidResources {
+        // English only: drops library translations the app UI doesn't have.
+        localeFilters += "en"
     }
 
     val releaseStoreFile = findProperty("SHARDQUORUM_STORE_FILE") as String?
