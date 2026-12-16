@@ -5,10 +5,18 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.lcdcode.shardquorum.ui.HomeScreen
 import com.lcdcode.shardquorum.ui.HowItWorksScreen
 import com.lcdcode.shardquorum.ui.OnboardingScreen
@@ -22,6 +30,8 @@ private enum class Screen { HOME, CREATE, RECOVER, HOW_IT_WORKS, ABOUT, LICENSES
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Same layout behavior on every API level (enforced from targetSdk 35 on Android 15+).
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Key material will be rendered on screen; block screenshots, the
         // recents thumbnail, and non-secure displays for the whole activity.
@@ -41,27 +51,29 @@ class MainActivity : ComponentActivity() {
                 var screen by remember { mutableStateOf(
                     if (onboardingDone) Screen.HOME else Screen.ONBOARDING
                 ) }
-                when (screen) {
-                    Screen.ONBOARDING -> OnboardingScreen(
-                        onDone = {
-                            prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
-                            screen = Screen.HOME
-                        },
-                    )
-                    Screen.HOME -> HomeScreen(
-                        onCreate = { screen = Screen.CREATE },
-                        onRecover = { screen = Screen.RECOVER },
-                        onHowItWorks = { screen = Screen.HOW_IT_WORKS },
-                        onAbout = { screen = Screen.ABOUT },
-                    )
-                    Screen.CREATE -> CreateSecretScreen(onExit = { screen = Screen.HOME })
-                    Screen.RECOVER -> RecoverScreen(onExit = { screen = Screen.HOME })
-                    Screen.HOW_IT_WORKS -> HowItWorksScreen(onExit = { screen = Screen.HOME })
-                    Screen.ABOUT -> AboutScreen(
-                        onExit = { screen = Screen.HOME },
-                        onLicenses = { screen = Screen.LICENSES },
-                    )
-                    Screen.LICENSES -> LicensesScreen(onExit = { screen = Screen.ABOUT })
+                InsetSafeRoot {
+                    when (screen) {
+                        Screen.ONBOARDING -> OnboardingScreen(
+                            onDone = {
+                                prefs.edit().putBoolean(KEY_ONBOARDING_DONE, true).apply()
+                                screen = Screen.HOME
+                            },
+                        )
+                        Screen.HOME -> HomeScreen(
+                            onCreate = { screen = Screen.CREATE },
+                            onRecover = { screen = Screen.RECOVER },
+                            onHowItWorks = { screen = Screen.HOW_IT_WORKS },
+                            onAbout = { screen = Screen.ABOUT },
+                        )
+                        Screen.CREATE -> CreateSecretScreen(onExit = { screen = Screen.HOME })
+                        Screen.RECOVER -> RecoverScreen(onExit = { screen = Screen.HOME })
+                        Screen.HOW_IT_WORKS -> HowItWorksScreen(onExit = { screen = Screen.HOME })
+                        Screen.ABOUT -> AboutScreen(
+                            onExit = { screen = Screen.HOME },
+                            onLicenses = { screen = Screen.LICENSES },
+                        )
+                        Screen.LICENSES -> LicensesScreen(onExit = { screen = Screen.ABOUT })
+                    }
                 }
             }
         }
@@ -70,5 +82,20 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val PREFS_NAME = "shardquorum_prefs"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+    }
+}
+
+// Paints the theme background behind the (transparent) system bars first, so bar icons always
+// contrast with it (the window background is black), then keeps content clear of the system
+// bars, display cutout and on-screen keyboard.
+@Composable
+private fun InsetSafeRoot(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding(),
+    ) {
+        content()
     }
 }
