@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -321,6 +322,8 @@ private fun ShardViewer(
     var showSaveOptions by rememberSaveable { mutableStateOf(false) }
     val current = shards[index]
     val context = LocalContext.current
+    // Strings come from LocalResources so a configuration change (e.g. locale) invalidates them.
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     // Guards the async save builds against a double-tap launching two.
     var exporting by remember { mutableStateOf(false) }
@@ -391,12 +394,12 @@ private fun ShardViewer(
         val sections = buildList {
             add(
                 QrPng.LabeledQr(
-                    context.getString(R.string.png_label_shard, current.index, current.count),
+                    resources.getString(R.string.png_label_shard, current.index, current.count),
                     current.shareUrForQr,
                 ),
             )
             current.envelopeUrForQr?.let {
-                add(QrPng.LabeledQr(context.getString(R.string.png_label_envelope), it))
+                add(QrPng.LabeledQr(resources.getString(R.string.png_label_envelope), it))
             }
         }
         return QrPng.encodeSheet(current.secretName, sections)

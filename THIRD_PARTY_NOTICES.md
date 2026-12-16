@@ -27,6 +27,8 @@ The full license text follows the component list.
   Maven groups: `com.google.guava`
 * **AutoValue annotations** - Google. <https://github.com/google/auto>
   Maven groups: `com.google.auto.value`
+* **JSpecify annotations** - The JSpecify Authors. <https://jspecify.dev>
+  Maven groups: `org.jspecify`
 
 ### NOTICE: kotlinx.coroutines
 

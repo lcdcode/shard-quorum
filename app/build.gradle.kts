@@ -35,7 +35,7 @@ val THIRD_PARTY_NOTICES_ASSET = "third_party_notices.md"
 
 android {
     namespace = "com.lcdcode.shardquorum"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.lcdcode.shardquorum"
@@ -43,9 +43,13 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "1.0.1"
-        resourceConfigurations.add("en")
         base.archivesName = "shardquorum-$versionName"
         buildConfigField("String", "THIRD_PARTY_NOTICES_ASSET", "\"$THIRD_PARTY_NOTICES_ASSET\"")
+    }
+
+    androidResources {
+        // English only: drops library translations the app UI doesn't have.
+        localeFilters += "en"
     }
 
     val releaseStoreFile = findProperty("SHARDQUORUM_STORE_FILE") as String?
@@ -102,15 +106,19 @@ android {
             "/META-INF/{AL2.0,LGPL2.1}",
             "/META-INF/DEPENDENCIES",
         )
+        // Never strip native libs: Termux has no NDK (so it can't strip), and a build
+        // machine that can would produce different .so bytes, breaking F-Droid
+        // reproducible builds. The bundled AndroidX/CameraX libs ship pre-stripped.
+        jniLibs.keepDebugSymbols += "**/*.so"
     }
 }
 
-configurations.all {
-    resolutionStrategy {
-        // Termux's aapt2 (build-tools 34) can't parse android-35 resources,
-        // so pin AndroidX libs to their last compileSdk-34-compatible releases.
-        force("androidx.core:core:1.13.1")
-        force("androidx.core:core-ktx:1.13.1")
+// AGP's baseline profile output (assets/dexopt/baseline.prof[m]) is non-deterministic
+// (https://issuetracker.google.com/issues/231837768), which can break F-Droid
+// reproducible builds. Disable profile generation so the APK omits those files.
+tasks.configureEach {
+    if (name.contains("ArtProfile")) {
+        enabled = false
     }
 }
 
