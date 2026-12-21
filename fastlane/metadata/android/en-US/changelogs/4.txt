@@ -1,0 +1,4 @@
+* Edge-to-edge layout on all supported versions
+* Screens stay clear of the status bar, navigation bar, camera cutout and keyboard
+* QR scanning is now available for devices with 16 KB memory pages
+* Updated AndroidX, Jetpack Compose and CameraX libraries
