@@ -41,8 +41,8 @@ android {
         applicationId = "com.lcdcode.shardquorum"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
         base.archivesName = "shardquorum-$versionName"
         buildConfigField("String", "THIRD_PARTY_NOTICES_ASSET", "\"$THIRD_PARTY_NOTICES_ASSET\"")
     }
