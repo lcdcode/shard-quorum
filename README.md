@@ -1,6 +1,6 @@
 <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Logo comprised of a QR code split into colorful shards" width="300" height="300">
 
-**Icon designed by Kenneth Wagnon.**
+**Icon hand-drawn by Kenneth Wagnon.**
 
 # ShardQuorum
 
@@ -36,7 +36,7 @@ For more information, see [AI-DECLARATION.md](docs/AI-DECLARATION.md)
 - **'Clean-room' written in Kotlin**, not a C port. SSKR's crypto core is SLIP-39's GF(256) Shamir math (bc-shamir is itself a C port of it); the algorithm is public and verifiable from first principles, so clean Kotlin is safer to audit and keeps licensing unambiguous, with no JNI surface.
 - **KEK architecture**: generate a random 256-bit key, shard *that*, store the real secret encrypted under it. Shares stay valid when the secret changes; share size is fixed.
 - **Zero network**: no `INTERNET` permission, ever; printing goes through the Android system spooler. A Gradle `verifyNoNetwork` guard will fail the build if any network permission appears in the merged manifest (as in Mood Cairns).
-- **Built on-device in Termux** (Kotlin, SDK 34, JDK 21), F-Droid target.
+- **Built on-device in Termux** (Kotlin, SDK 35, JDK 21), F-Droid target.
 
 ## Integrity (two independent layers)
 
