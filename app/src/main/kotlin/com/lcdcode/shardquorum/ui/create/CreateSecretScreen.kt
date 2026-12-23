@@ -67,6 +67,7 @@ import com.lcdcode.shardquorum.export.SafDocumentTarget
 import com.lcdcode.shardquorum.qr.QrPng
 import com.lcdcode.shardquorum.qr.ZxingQrDecoder
 import com.lcdcode.shardquorum.ui.QrImage
+import com.lcdcode.shardquorum.ui.components.ClearOnLeave
 import com.lcdcode.shardquorum.ui.components.ShardInputPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -77,6 +78,7 @@ private const val TAG = "CreateSecretScreen"
 
 @Composable
 fun CreateSecretScreen(onExit: () -> Unit, viewModel: CreateSecretViewModel = viewModel()) {
+    ClearOnLeave(viewModel::reset)
     val exit = {
         viewModel.reset()
         onExit()

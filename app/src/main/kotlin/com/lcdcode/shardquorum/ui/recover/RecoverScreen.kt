@@ -39,11 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lcdcode.shardquorum.R
 import com.lcdcode.shardquorum.qr.ZxingQrDecoder
+import com.lcdcode.shardquorum.ui.components.ClearOnLeave
 import com.lcdcode.shardquorum.ui.components.ShardInputPanel
 import kotlinx.coroutines.delay
 
 @Composable
 fun RecoverScreen(onExit: () -> Unit, viewModel: RecoverViewModel = viewModel()) {
+    ClearOnLeave(viewModel::reset)
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val result = viewModel.result
         if (result != null) {
