@@ -5,6 +5,7 @@ import com.lcdcode.shardquorum.qr.QrDecodeException
 import com.lcdcode.shardquorum.qr.QrDecoder
 import com.lcdcode.shardquorum.qr.UnavailableQrDecoder
 import com.lcdcode.shardquorum.ui.components.FileRejection
+import com.lcdcode.shardquorum.ui.components.InputNotice
 import com.lcdcode.shardquorum.ui.components.spellcheckBytewords
 import com.lcdcode.shardquorum.ui.create.CreateSecretViewModel
 import com.lcdcode.shardquorum.ui.create.ShardPage
@@ -215,13 +216,71 @@ class RecoverViewModelTest {
     }
 
     @Test
-    fun ignoresDuplicateShard() {
+    fun duplicateShardSetsNoticeNotError() {
         val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
         val vm = RecoverViewModel()
         assertTrue(vm.addInput(Ur.toUr(shares[0])))
         assertFalse(vm.addInput(Ur.toUr(shares[0])))
-        assertEquals(RecoverError.DUPLICATE_SHARD, vm.error)
+        assertEquals(InputNotice.ShardAlreadyAdded(memberIndex = 0), vm.notice)
+        assertNull(vm.error)
         assertEquals(1, vm.shares.size)
+    }
+
+    @Test
+    fun bundleOfOnlyDuplicatesSetsNotice() {
+        val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
+        val vm = RecoverViewModel()
+        assertTrue(vm.addBundle(Ur.toUr(shares[1])))
+        // Importing the same shard file twice must not be silent.
+        assertFalse(vm.addBundle(Ur.toStandardBytewords(shares[1])))
+        assertEquals(InputNotice.ShardAlreadyAdded(memberIndex = 1), vm.notice)
+        assertNull(vm.error)
+    }
+
+    @Test
+    fun identicalEnvelopeIsDuplicateButDifferentOneReplaces() {
+        val first = KekEnvelope.protect(2, 3, "a".toByteArray(), random).envelope
+        val second = KekEnvelope.protect(2, 3, "b".toByteArray(), random).envelope
+        val vm = RecoverViewModel()
+        assertTrue(vm.addBundle(Ur.toEnvelopeUr(first)))
+        val sequenceAfterFirst = vm.lastAdded?.sequence
+        assertFalse(vm.addBundle(Ur.toEnvelopeUr(first)))
+        assertEquals(InputNotice.EnvelopeAlreadyAdded, vm.notice)
+        assertEquals(sequenceAfterFirst, vm.lastAdded?.sequence) // not re-announced
+        assertTrue(vm.addBundle(Ur.toEnvelopeUr(second)))
+        assertNull(vm.notice)
+    }
+
+    @Test
+    fun lastAddedAnnouncesEachAcceptedItemWithRisingSequence() {
+        val protected = KekEnvelope.protect(2, 3, "x".toByteArray(), random)
+        val vm = RecoverViewModel()
+        assertNull(vm.lastAdded)
+        vm.addInput(Ur.toUr(protected.shares[2]))
+        val first = requireNotNull(vm.lastAdded)
+        assertEquals(listOf(AddedItem.Shard(memberIndex = 2)), first.items)
+
+        // One saved words file carries a shard and the envelope together.
+        val blob = Ur.toUr(protected.shares[0]) + "\n" + Ur.toEnvelopeUr(protected.envelope)
+        vm.addBundle(blob)
+        val second = requireNotNull(vm.lastAdded)
+        assertEquals(listOf(AddedItem.Shard(memberIndex = 0), AddedItem.Envelope), second.items)
+        assertTrue(second.sequence > first.sequence)
+    }
+
+    @Test
+    fun statusTracksMissingShardsAndEnvelope() {
+        val protected = KekEnvelope.protect(3, 5, "x".toByteArray(), random)
+        val vm = RecoverViewModel()
+        assertEquals(RecoverStatus(shardsNeeded = null, envelopeNeeded = true), vm.status)
+        vm.addInput(Ur.toUr(protected.shares[0]))
+        assertEquals(RecoverStatus(shardsNeeded = 2, envelopeNeeded = true), vm.status)
+        vm.addInput(Ur.toEnvelopeUr(protected.envelope))
+        vm.addInput(Ur.toUr(protected.shares[1]))
+        assertEquals(RecoverStatus(shardsNeeded = 1, envelopeNeeded = false), vm.status)
+        vm.addInput(Ur.toUr(protected.shares[2]))
+        vm.addInput(Ur.toUr(protected.shares[3]))
+        assertEquals(RecoverStatus(shardsNeeded = 0, envelopeNeeded = false), vm.status)
     }
 
     @Test
@@ -355,6 +414,7 @@ class RecoverViewModelTest {
         assertTrue(vm.addBundle(blob))
         assertEquals(1, vm.shares.size) // duplicate folded, human lines ignored
         assertNull(vm.error)
+        assertNull(vm.notice) // something new was added
     }
 
     @Test
@@ -382,10 +442,13 @@ class RecoverViewModelTest {
         val shares = Sskr.generate(2, 3, ByteArray(16) { 1 }, random)
         val vm = RecoverViewModel()
         vm.addInput(Ur.toUr(shares[0]))
+        vm.addInput(Ur.toUr(shares[0])) // duplicate -> notice
         vm.reset()
         assertTrue(vm.shares.isEmpty())
         assertNull(vm.result)
         assertNull(vm.error)
+        assertNull(vm.notice)
+        assertNull(vm.lastAdded)
         assertNull(vm.threshold)
     }
 

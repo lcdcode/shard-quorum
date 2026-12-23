@@ -7,6 +7,7 @@ import com.lcdcode.shardquorum.sskr.KekEnvelope
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.Ur
 import com.lcdcode.shardquorum.ui.components.FileRejection
+import com.lcdcode.shardquorum.ui.components.InputNotice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -226,6 +227,25 @@ class CreateSecretViewModelTest {
         vm.startVerify()
         pages.take(3).forEach { vm.addVerifyText(it.shareBytewords) }
         assertEquals(VerifyState.VERIFIED, vm.verifyState)
+    }
+
+    @Test
+    fun verifyDuplicateShardSetsNoticeNotError() {
+        val vm = viewModel {
+            name = "Vault"
+            secretInput = "abc"
+        }
+        vm.generate()
+        val pages = requireNotNull(vm.shards)
+        vm.startVerify()
+        assertTrue(vm.addVerifyText(pages[1].shareUrForQr))
+        assertFalse(vm.addVerifyText(pages[1].shareBytewords))
+        assertEquals(InputNotice.ShardAlreadyAdded(memberIndex = 1), vm.verifyNotice)
+        assertNull(vm.verifyError)
+        assertEquals(1, vm.verifyShares.size)
+        // The next real addition clears the notice.
+        assertTrue(vm.addVerifyText(pages[2].shareUrForQr))
+        assertNull(vm.verifyNotice)
     }
 
     @Test

@@ -78,9 +78,28 @@
     <string name="recover_progress_empty">Add your first shard to begin.</string>
     <string name="recover_progress">Collected %1$d of %2$d shards needed</string>
     <string name="recover_shard_imported">Shard imported</string>
-    <string name="recover_shard_chip">Shard %1$d (tap to remove)</string>
+    <string name="recover_shard_row">Shard %1$d added</string>
+    <string name="recover_remove_shard_a11y">Remove shard %1$d</string>
+    <string name="recover_remove_envelope_a11y">Remove recovery envelope</string>
+    <string name="recover_added">Added: %1$s</string>
+    <string name="recover_added_shard">shard %1$d</string>
+    <string name="recover_added_envelope">recovery envelope</string>
+    <string name="recover_status_need_shards_and_envelope_unknown">Still needed: shards and the recovery envelope</string>
+    <string name="recover_status_need_shards_unknown">Still needed: shards</string>
+    <plurals name="recover_status_need_shards_and_envelope">
+        <item quantity="one">Still needed: %1$d more shard and the recovery envelope</item>
+        <item quantity="other">Still needed: %1$d more shards and the recovery envelope</item>
+    </plurals>
+    <plurals name="recover_status_need_shards">
+        <item quantity="one">Still needed: %1$d more shard</item>
+        <item quantity="other">Still needed: %1$d more shards</item>
+    </plurals>
+    <string name="recover_status_need_envelope">Still needed: the recovery envelope, if your shards came with one</string>
+    <string name="recover_status_ready">Ready to recover</string>
+    <string name="notice_shard_already_added">Shard %1$d is already added.</string>
+    <string name="notice_envelope_already_added">The recovery envelope is already added.</string>
     <string name="recover_envelope_added">Recovery envelope added</string>
-    <string name="recover_clear_envelope">Remove</string>
+    <string name="recover_remove">Remove</string>
     <string name="recover_method_words">Type words</string>
     <string name="recover_method_scan">Scan QR</string>
     <string name="recover_method_file">Import file</string>
@@ -101,7 +120,6 @@
     <string name="recover_error_unrecognized">Not a recognized shard or envelope.</string>
     <string name="recover_error_different_split">That shard belongs to a different secret (different split identifier). Remove it and use only shards from the same set.</string>
     <string name="recover_error_threshold_mismatch">That shard needs a different number of shards to recover than the ones already added. It may belong to a different secret, or be damaged. Remove it and use only shards from the same set.</string>
-    <string name="recover_error_duplicate">That shard was already added.</string>
     <string name="recover_error_not_enough">Add more shards to reach the quorum.</string>
     <string name="recover_error_failed">These shards do not combine into a valid secret key. They may be wrong, too few, or damaged.</string>
     <string name="recover_error_envelope">The shards combined, but the recovery envelope is wrong, missing, or damaged.</string>

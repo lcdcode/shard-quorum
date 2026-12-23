@@ -68,6 +68,7 @@ import com.lcdcode.shardquorum.qr.QrPng
 import com.lcdcode.shardquorum.qr.ZxingQrDecoder
 import com.lcdcode.shardquorum.ui.QrImage
 import com.lcdcode.shardquorum.ui.components.ClearOnLeave
+import com.lcdcode.shardquorum.ui.components.InputNoticeText
 import com.lcdcode.shardquorum.ui.components.ShardInputPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -780,6 +781,7 @@ private fun VerifyStep(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            viewModel.verifyNotice?.let { if (!showVerifySuccess) InputNoticeText(it) }
         }
 
         Box(
