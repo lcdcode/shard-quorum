@@ -14,7 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.lcdcode.shardquorum.ui.HomeScreen
@@ -48,7 +48,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ShardQuorumTheme {
-                var screen by remember { mutableStateOf(
+                // Saveable so rotation keeps the open screen. Only the enum is saved, never
+                // secret or shard data.
+                var screen by rememberSaveable { mutableStateOf(
                     if (onboardingDone) Screen.HOME else Screen.ONBOARDING
                 ) }
                 InsetSafeRoot {

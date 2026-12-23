@@ -15,6 +15,7 @@ import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.SskrShare
 import com.lcdcode.shardquorum.sskr.Ur
 import com.lcdcode.shardquorum.ui.components.FileRejection
+import com.lcdcode.shardquorum.ui.components.InputNotice
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -81,8 +82,8 @@ class CreateSecretViewModel(
     var showCustomQuorum by mutableStateOf(false)
         private set
 
-    /** Which shard indices (1-based) have been saved by the user. */
-    var savedShards by mutableStateOf<Set<Int>>(emptySet())
+    /** Which shard indices (1-based) the user has recorded, by saving a file or copying by hand. */
+    var recordedShards by mutableStateOf<Set<Int>>(emptySet())
         private set
 
     // Verify-before-distribute state. Only a SHA-256 fingerprint of the secret
@@ -96,6 +97,8 @@ class CreateSecretViewModel(
     var verifyState by mutableStateOf(VerifyState.COLLECTING)
         private set
     var verifyError by mutableStateOf<VerifyInputError?>(null)
+        private set
+    var verifyNotice by mutableStateOf<InputNotice?>(null)
         private set
     var isDecoding by mutableStateOf(false)
         private set
@@ -123,9 +126,9 @@ class CreateSecretViewModel(
         showCustomQuorum = !showCustomQuorum
     }
 
-    /** Records that shard [index] (1-based) has been saved. */
-    fun markShardSaved(index: Int) {
-        savedShards = savedShards + index
+    /** Records that shard [index] (1-based) has been saved or copied by hand. */
+    fun markShardRecorded(index: Int) {
+        recordedShards = recordedShards + index
     }
 
     /**
@@ -154,7 +157,7 @@ class CreateSecretViewModel(
             armVerification(secret, protected.envelope, protected.shares.first())
             val envelopeUr = Ur.toEnvelopeUr(protected.envelope).uppercase()
             shards = toPages(protected.shares, envelopeUr)
-            savedShards = emptySet()
+            recordedShards = emptySet()
             phase = CreatePhase.RECORD
         } finally {
             secret.fill(0)
@@ -164,7 +167,7 @@ class CreateSecretViewModel(
     /** Drops the generated shards (e.g. when navigating back to the form). */
     fun discardShards() {
         shards = null
-        savedShards = emptySet()
+        recordedShards = emptySet()
         phase = CreatePhase.FORM
     }
 
@@ -189,7 +192,7 @@ class CreateSecretViewModel(
         showCustomQuorum = false
         error = null
         shards = null
-        savedShards = emptySet()
+        recordedShards = emptySet()
         phase = CreatePhase.FORM
         clearVerifyCollection()
         verifyFingerprint = null
@@ -201,6 +204,7 @@ class CreateSecretViewModel(
         verifyShares = emptyList()
         verifyState = VerifyState.COLLECTING
         verifyError = null
+        verifyNotice = null
     }
 
     /** Captures what verify needs (secret fingerprint + envelope + split id). */
@@ -212,17 +216,20 @@ class CreateSecretViewModel(
 
     /**
      * Files re-entered shards for verification (lenient, like recovery: scans
-     * each line, skips human text/envelope/duplicates). When the threshold is
-     * met it reconstructs and compares the fingerprint, setting [verifyState].
+     * each line, skips human text and envelopes). A shard already entered sets
+     * [verifyNotice] when nothing new was added. When the threshold is met it
+     * reconstructs and compares the fingerprint, setting [verifyState].
      */
     fun addVerifyText(text: String): Boolean {
         verifyError = null
+        verifyNotice = null
         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val candidates = if (lines.size <= 1) listOf(text.trim()) else lines
 
         var added = 0
         var recognized = 0
         var pendingError: VerifyInputError? = null
+        var duplicate: InputNotice? = null
         for (candidate in candidates) {
             val parsed = try {
                 ShareReader.parse(candidate)
@@ -234,7 +241,9 @@ class CreateSecretViewModel(
             when {
                 verifyIdentifier != null && parsed.metadata.identifier != verifyIdentifier ->
                     pendingError = VerifyInputError.DIFFERENT_SPLIT
-                verifyShares.any { it.metadata.memberIndex == parsed.metadata.memberIndex } -> {} // dup
+                verifyShares.any { it.metadata.memberIndex == parsed.metadata.memberIndex } ->
+                    duplicate = duplicate
+                        ?: InputNotice.ShardAlreadyAdded(parsed.metadata.memberIndex)
                 else -> {
                     verifyShares = verifyShares + parsed
                     added++
@@ -245,8 +254,8 @@ class CreateSecretViewModel(
             verifyError = VerifyInputError.UNRECOGNIZED
             return false
         }
-        if (added == 0 && pendingError != null) {
-            verifyError = pendingError
+        if (added == 0) {
+            if (pendingError != null) verifyError = pendingError else verifyNotice = duplicate
             return false
         }
         if (verifyShares.size >= threshold) attemptVerify()

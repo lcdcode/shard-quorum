@@ -13,6 +13,7 @@ import com.lcdcode.shardquorum.sskr.ShareImport
 import com.lcdcode.shardquorum.sskr.ShareReader
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.ui.components.FileRejection
+import com.lcdcode.shardquorum.ui.components.InputNotice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +23,6 @@ enum class RecoverError {
     UNRECOGNIZED_INPUT,
     DIFFERENT_SPLIT,
     THRESHOLD_MISMATCH,
-    DUPLICATE_SHARD,
     NOT_ENOUGH_SHARDS,
     RECOVERY_FAILED,
     ENVELOPE_INVALID,
@@ -40,6 +40,26 @@ data class RecoveredSecret(val display: String, val isHex: Boolean, val maybeEnc
 
 /** One shard already collected, summarized for the UI list. */
 data class CollectedShard(val memberIndex: Int)
+
+/** Something newly accepted by an add call. */
+sealed interface AddedItem {
+    /** [memberIndex] is the 0-based SSKR member index. */
+    data class Shard(val memberIndex: Int) : AddedItem
+
+    data object Envelope : AddedItem
+}
+
+/**
+ * The items one add call accepted. [sequence] increases on every event so the
+ * UI re-announces even an identical addition (e.g. a shard removed and re-added).
+ */
+data class AddEvent(val items: List<AddedItem>, val sequence: Int)
+
+/**
+ * What is still missing before recovery. [shardsNeeded] is null until the
+ * first shard reveals the quorum size.
+ */
+data class RecoverStatus(val shardsNeeded: Int?, val envelopeNeeded: Boolean)
 
 /**
  * Collects shares from any mix of input methods (scanned QR, uploaded image,
@@ -63,6 +83,10 @@ class RecoverViewModel(
         private set
     var isDecoding by mutableStateOf(false)
         private set
+    var notice by mutableStateOf<InputNotice?>(null)
+        private set
+    var lastAdded by mutableStateOf<AddEvent?>(null)
+        private set
 
     /** Member threshold (K) declared by the collected shares, once any exist. */
     val threshold: Int?
@@ -77,9 +101,16 @@ class RecoverViewModel(
     val canRecover: Boolean
         get() = threshold?.let { shares.size >= it } ?: false
 
+    val status: RecoverStatus
+        get() = RecoverStatus(
+            shardsNeeded = threshold?.let { (it - shares.size).coerceAtLeast(0) },
+            envelopeNeeded = !hasEnvelope,
+        )
+
     /** Parses and files a single scanned/typed token. Returns true if accepted. */
     fun addInput(text: String): Boolean {
         error = null
+        notice = null
         val parsed = try {
             ShareReader.parse(text)
         } catch (e: IllegalArgumentException) {
@@ -87,9 +118,12 @@ class RecoverViewModel(
             return false
         }
         return when (file(parsed)) {
-            FileOutcome.ADDED, FileOutcome.ENVELOPE_SET -> true
+            FileOutcome.ADDED -> {
+                announce(listOf(parsed.toAddedItem()))
+                true
+            }
             FileOutcome.DUPLICATE -> {
-                error = RecoverError.DUPLICATE_SHARD
+                notice = parsed.duplicateNotice()
                 false
             }
             FileOutcome.DIFFERENT_SPLIT -> {
@@ -106,19 +140,22 @@ class RecoverViewModel(
     /**
      * Lenient import for pasted text or a saved words file: files every line
      * that parses (the share UR/words line and, if present, the envelope line),
-     * silently skipping human-readable text and duplicates. Returns true if at
+     * skipping human-readable text. If nothing new was added only because
+     * everything was already present, [notice] says so. Returns true if at
      * least one new item was added.
      */
     fun addBundle(text: String): Boolean {
         error = null
+        notice = null
         // Single-line input (typed words, one UR) is parsed whole; multi-line
         // blobs are scanned line by line.
         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val candidates = if (lines.size <= 1) listOf(text.trim()) else lines
 
-        var added = 0
+        val added = mutableListOf<AddedItem>()
         var recognized = 0
         var pendingError: RecoverError? = null
+        var duplicate: InputNotice? = null
         for (candidate in candidates) {
             val parsed = try {
                 ShareReader.parse(candidate)
@@ -127,8 +164,8 @@ class RecoverViewModel(
             }
             recognized++
             when (file(parsed)) {
-                FileOutcome.ADDED, FileOutcome.ENVELOPE_SET -> added++
-                FileOutcome.DUPLICATE -> {}
+                FileOutcome.ADDED -> added += parsed.toAddedItem()
+                FileOutcome.DUPLICATE -> duplicate = duplicate ?: parsed.duplicateNotice()
                 FileOutcome.DIFFERENT_SPLIT -> pendingError = RecoverError.DIFFERENT_SPLIT
                 FileOutcome.THRESHOLD_MISMATCH -> pendingError = RecoverError.THRESHOLD_MISMATCH
             }
@@ -137,11 +174,16 @@ class RecoverViewModel(
             error = RecoverError.UNRECOGNIZED_INPUT
             return false
         }
-        if (added == 0 && pendingError != null) {
-            error = pendingError
+        if (added.isEmpty()) {
+            if (pendingError != null) error = pendingError else notice = duplicate
             return false
         }
-        return added > 0
+        announce(added)
+        return true
+    }
+
+    private fun announce(items: List<AddedItem>) {
+        lastAdded = AddEvent(items, (lastAdded?.sequence ?: 0) + 1)
     }
 
     /**
@@ -168,17 +210,24 @@ class RecoverViewModel(
 
     private enum class FileOutcome {
         ADDED,
-        ENVELOPE_SET,
         DUPLICATE,
         DIFFERENT_SPLIT,
         THRESHOLD_MISMATCH,
     }
 
-    /** Files a parsed input into [shares]/[envelope] without touching [error]. */
+    /**
+     * Files a parsed input into [shares]/[envelope] without touching [error].
+     * A different envelope replaces the current one; an identical one is a
+     * duplicate, so a QR held in front of the camera is not re-announced.
+     */
     private fun file(parsed: ShareImport): FileOutcome = when (parsed) {
         is ShareImport.Envelope -> {
-            envelope = parsed.bytes
-            FileOutcome.ENVELOPE_SET
+            if (envelope?.contentEquals(parsed.bytes) == true) {
+                FileOutcome.DUPLICATE
+            } else {
+                envelope = parsed.bytes
+                FileOutcome.ADDED
+            }
         }
         is ShareImport.Share -> {
             val existing = shares
@@ -270,10 +319,22 @@ class RecoverViewModel(
         shares = emptyList()
         envelope = null
         error = null
+        notice = null
+        lastAdded = null
         result = null
     }
 
     companion object {
+        private fun ShareImport.toAddedItem(): AddedItem = when (this) {
+            is ShareImport.Envelope -> AddedItem.Envelope
+            is ShareImport.Share -> AddedItem.Shard(metadata.memberIndex)
+        }
+
+        private fun ShareImport.duplicateNotice(): InputNotice = when (this) {
+            is ShareImport.Envelope -> InputNotice.EnvelopeAlreadyAdded
+            is ShareImport.Share -> InputNotice.ShardAlreadyAdded(metadata.memberIndex)
+        }
+
         private fun ByteArray.toHex(): String =
             joinToString("") { "%02x".format(it) }
     }

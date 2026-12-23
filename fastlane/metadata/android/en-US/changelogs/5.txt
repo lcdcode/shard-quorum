@@ -1,0 +1,5 @@
+* Fixed: Rotating the screen keeps your place
+* Shards copied by hand can now be verified: mark each one "copied by hand" to continue to verify
+* Improved: Recovery screen shows what was just added and what is still needed
+* Adding a shard or recovery envelope that is already loaded now shows a message
+* Camera is no longer a required device feature; you can still grant access if needed at time of use

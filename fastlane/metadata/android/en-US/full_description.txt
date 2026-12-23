@@ -9,7 +9,7 @@ A recovery kit designed to outlive the app can be included with every shard!
 <li>Recover by scanning QR codes, typing the words (with spelling suggestions), or importing saved files</li>
 <li>Verify step: re-enter a quorum of shards before distributing them, to prove they really rebuild the secret</li>
 <li>Typo detection on every shard, plus a cryptographic check that catches wrong, mixed, or damaged shards</li>
-<li>Print through the Android print system, or save and share each shard separately</li>
+<li>Save each shard separately as a recovery kit (ZIP), QR image, or words file</li>
 </ul>
 
 <b>Recovery without the app</b>

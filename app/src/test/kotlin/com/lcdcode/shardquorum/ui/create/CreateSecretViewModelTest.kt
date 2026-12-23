@@ -7,6 +7,7 @@ import com.lcdcode.shardquorum.sskr.KekEnvelope
 import com.lcdcode.shardquorum.sskr.Sskr
 import com.lcdcode.shardquorum.sskr.Ur
 import com.lcdcode.shardquorum.ui.components.FileRejection
+import com.lcdcode.shardquorum.ui.components.InputNotice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -213,6 +214,41 @@ class CreateSecretViewModelTest {
     }
 
     @Test
+    fun handCopiedShardsAllRecordedAndVerifyFromTypedWords() {
+        val vm = viewModel {
+            name = "Vault"
+            secretInput = "written down"
+        }
+        vm.generate()
+        val pages = requireNotNull(vm.shards)
+        // No file is ever written: every shard is marked as copied by hand.
+        pages.forEach { vm.markShardRecorded(it.index) }
+        assertEquals(pages.map { it.index }.toSet(), vm.recordedShards)
+        vm.startVerify()
+        pages.take(3).forEach { vm.addVerifyText(it.shareBytewords) }
+        assertEquals(VerifyState.VERIFIED, vm.verifyState)
+    }
+
+    @Test
+    fun verifyDuplicateShardSetsNoticeNotError() {
+        val vm = viewModel {
+            name = "Vault"
+            secretInput = "abc"
+        }
+        vm.generate()
+        val pages = requireNotNull(vm.shards)
+        vm.startVerify()
+        assertTrue(vm.addVerifyText(pages[1].shareUrForQr))
+        assertFalse(vm.addVerifyText(pages[1].shareBytewords))
+        assertEquals(InputNotice.ShardAlreadyAdded(memberIndex = 1), vm.verifyNotice)
+        assertNull(vm.verifyError)
+        assertEquals(1, vm.verifyShares.size)
+        // The next real addition clears the notice.
+        assertTrue(vm.addVerifyText(pages[2].shareUrForQr))
+        assertNull(vm.verifyNotice)
+    }
+
+    @Test
     fun verifyAcceptsTheFullSavedWordsBlob() {
         val vm = viewModel {
             name = "Seed"
@@ -378,50 +414,50 @@ class CreateSecretViewModelTest {
         assertEquals(CreateError.SECRET_TOO_LONG, vm.error)
     }
 
-    // --- Saved-shard tracking ---
+    // --- Recorded-shard tracking ---
 
     @Test
-    fun markShardSavedAccumulatesIndices() {
+    fun markShardRecordedAccumulatesIndices() {
         val vm = viewModel {
             name = "Test"
             secretInput = "abc"
         }
         vm.generate()
-        vm.markShardSaved(1)
-        vm.markShardSaved(3)
-        vm.markShardSaved(1) // idempotent
-        assertEquals(setOf(1, 3), vm.savedShards)
+        vm.markShardRecorded(1)
+        vm.markShardRecorded(3)
+        vm.markShardRecorded(1) // idempotent
+        assertEquals(setOf(1, 3), vm.recordedShards)
     }
 
     @Test
-    fun generateClearsSavedShardsFromPreviousRun() {
+    fun generateClearsRecordedShardsFromPreviousRun() {
         val vm = viewModel {
             name = "Test"
             secretInput = "abc"
         }
         vm.generate()
-        vm.markShardSaved(1)
-        vm.markShardSaved(2)
+        vm.markShardRecorded(1)
+        vm.markShardRecorded(2)
         // Regenerate without any intermediate reset: generate() itself must
         // drop the previous run's saved indices.
         vm.generate()
-        assertEquals(emptySet<Int>(), vm.savedShards)
+        assertEquals(emptySet<Int>(), vm.recordedShards)
     }
 
     @Test
-    fun discardShardsAndResetClearSavedShards() {
+    fun discardShardsAndResetClearRecordedShards() {
         val vm = viewModel {
             name = "Test"
             secretInput = "abc"
         }
         vm.generate()
-        vm.markShardSaved(1)
+        vm.markShardRecorded(1)
         vm.discardShards()
-        assertEquals(emptySet<Int>(), vm.savedShards)
+        assertEquals(emptySet<Int>(), vm.recordedShards)
 
         vm.generate()
-        vm.markShardSaved(2)
+        vm.markShardRecorded(2)
         vm.reset()
-        assertEquals(emptySet<Int>(), vm.savedShards)
+        assertEquals(emptySet<Int>(), vm.recordedShards)
     }
 }

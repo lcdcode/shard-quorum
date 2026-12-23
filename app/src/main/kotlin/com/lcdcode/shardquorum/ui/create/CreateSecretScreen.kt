@@ -67,6 +67,8 @@ import com.lcdcode.shardquorum.export.SafDocumentTarget
 import com.lcdcode.shardquorum.qr.QrPng
 import com.lcdcode.shardquorum.qr.ZxingQrDecoder
 import com.lcdcode.shardquorum.ui.QrImage
+import com.lcdcode.shardquorum.ui.components.ClearOnLeave
+import com.lcdcode.shardquorum.ui.components.InputNoticeText
 import com.lcdcode.shardquorum.ui.components.ShardInputPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -77,6 +79,7 @@ private const val TAG = "CreateSecretScreen"
 
 @Composable
 fun CreateSecretScreen(onExit: () -> Unit, viewModel: CreateSecretViewModel = viewModel()) {
+    ClearOnLeave(viewModel::reset)
     val exit = {
         viewModel.reset()
         onExit()
@@ -94,8 +97,8 @@ fun CreateSecretScreen(onExit: () -> Unit, viewModel: CreateSecretViewModel = vi
                 shards = viewModel.shards.orEmpty(),
                 onContinue = viewModel::startVerify,
                 onAbandon = exit,
-                savedShards = viewModel.savedShards,
-                onShardSaved = viewModel::markShardSaved,
+                recordedShards = viewModel.recordedShards,
+                onShardRecorded = viewModel::markShardRecorded,
             )
             CreatePhase.VERIFY -> VerifyStep(
                 viewModel = viewModel,
@@ -314,8 +317,8 @@ private fun ShardViewer(
     shards: List<ShardPage>,
     onContinue: () -> Unit,
     onAbandon: () -> Unit,
-    savedShards: Set<Int>,
-    onShardSaved: (Int) -> Unit,
+    recordedShards: Set<Int>,
+    onShardRecorded: (Int) -> Unit,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     var showConfirm by rememberSaveable { mutableStateOf(false) }
@@ -346,7 +349,7 @@ private fun ShardViewer(
                 DocumentWriter.write(SafDocumentTarget(context.contentResolver, uri), bytes)
             }
             when (result) {
-                DocumentWriteResult.Written -> onShardSaved(shardIndex)
+                DocumentWriteResult.Written -> onShardRecorded(shardIndex)
                 is DocumentWriteResult.Failed -> {
                     Log.w(
                         TAG,
@@ -492,14 +495,14 @@ private fun ShardViewer(
                 .fillMaxWidth(),
         )
 
-        val isCurrentSaved = current.index in savedShards
-        val allSaved = savedShards.size == shards.size
+        val isCurrentRecorded = current.index in recordedShards
+        val allRecorded = recordedShards.size == shards.size
 
-        if (isCurrentSaved) {
+        if (isCurrentRecorded) {
             Text(
                 text = stringResource(
-                    R.string.shard_saved_progress,
-                    savedShards.size,
+                    R.string.shard_recorded_progress,
+                    recordedShards.size,
                     shards.size,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
@@ -525,7 +528,7 @@ private fun ShardViewer(
                 Text(stringResource(R.string.shard_nav_prev))
             }
             EmphasisButton(
-                filled = isCurrentSaved && !allSaved,
+                filled = isCurrentRecorded && !allRecorded,
                 onClick = { if (index < shards.lastIndex) index++ },
                 enabled = index < shards.lastIndex,
                 modifier = Modifier.weight(1f),
@@ -535,17 +538,28 @@ private fun ShardViewer(
         }
 
         EmphasisButton(
-            filled = !isCurrentSaved,
+            filled = !isCurrentRecorded,
             onClick = { showSaveOptions = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+        ) {
+            Text(stringResource(R.string.shard_save))
+        }
+
+        // Hand transcription counts as recording, so verify is reachable without files.
+        TextButton(
+            onClick = { onShardRecorded(current.index) },
+            enabled = !isCurrentRecorded,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.shard_save))
+            Text(stringResource(R.string.shard_copied_by_hand))
         }
 
-        if (allSaved) {
+        if (allRecorded) {
             Button(
                 onClick = onContinue,
                 modifier = Modifier
@@ -767,6 +781,7 @@ private fun VerifyStep(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            viewModel.verifyNotice?.let { if (!showVerifySuccess) InputNoticeText(it) }
         }
 
         Box(
