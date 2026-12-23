@@ -161,8 +161,8 @@ tasks.withType<Test>().configureEach {
 // outside this allowlist. ShardQuorum handles key material; it must never be
 // able to open a socket. An allowlist fails closed: a permission pulled in by a
 // future dependency (network or otherwise) breaks the build until reviewed,
-// rather than slipping through a fixed denylist. Output paths (print spooler,
-// SAF) run in OTHER processes and need no permission here.
+// rather than slipping through a fixed denylist. The output path (SAF) runs in
+// OTHER processes and needs no permission here.
 val allowedPermissions = listOf(
     "android.permission.CAMERA",
 )
