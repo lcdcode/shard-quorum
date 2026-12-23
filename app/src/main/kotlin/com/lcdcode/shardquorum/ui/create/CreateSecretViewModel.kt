@@ -81,8 +81,8 @@ class CreateSecretViewModel(
     var showCustomQuorum by mutableStateOf(false)
         private set
 
-    /** Which shard indices (1-based) have been saved by the user. */
-    var savedShards by mutableStateOf<Set<Int>>(emptySet())
+    /** Which shard indices (1-based) the user has recorded, by saving a file or copying by hand. */
+    var recordedShards by mutableStateOf<Set<Int>>(emptySet())
         private set
 
     // Verify-before-distribute state. Only a SHA-256 fingerprint of the secret
@@ -123,9 +123,9 @@ class CreateSecretViewModel(
         showCustomQuorum = !showCustomQuorum
     }
 
-    /** Records that shard [index] (1-based) has been saved. */
-    fun markShardSaved(index: Int) {
-        savedShards = savedShards + index
+    /** Records that shard [index] (1-based) has been saved or copied by hand. */
+    fun markShardRecorded(index: Int) {
+        recordedShards = recordedShards + index
     }
 
     /**
@@ -154,7 +154,7 @@ class CreateSecretViewModel(
             armVerification(secret, protected.envelope, protected.shares.first())
             val envelopeUr = Ur.toEnvelopeUr(protected.envelope).uppercase()
             shards = toPages(protected.shares, envelopeUr)
-            savedShards = emptySet()
+            recordedShards = emptySet()
             phase = CreatePhase.RECORD
         } finally {
             secret.fill(0)
@@ -164,7 +164,7 @@ class CreateSecretViewModel(
     /** Drops the generated shards (e.g. when navigating back to the form). */
     fun discardShards() {
         shards = null
-        savedShards = emptySet()
+        recordedShards = emptySet()
         phase = CreatePhase.FORM
     }
 
@@ -189,7 +189,7 @@ class CreateSecretViewModel(
         showCustomQuorum = false
         error = null
         shards = null
-        savedShards = emptySet()
+        recordedShards = emptySet()
         phase = CreatePhase.FORM
         clearVerifyCollection()
         verifyFingerprint = null
